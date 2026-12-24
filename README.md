@@ -23,6 +23,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Simulators:** population growth, ecological pyramids with a unit conversion table, and a microscope with 4×, 10× and 40× objectives.
 - **Answer choices** are scrambled every time a question comes up. When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
+- **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
 - **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
