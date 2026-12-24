@@ -17,7 +17,7 @@ export function growth({ n, r, k, event }, gens = 50, at = 25) {
   for (let g = 1; g <= gens; g++) {
     if (g === at && event === 'loss') K = k / 2
     a *= 1 + r
-    b = Math.max(0, b + r * b * (1 - b / K))
+    b = K * b * (1 + r) / (K + r * b) // grows by r when small, and levels off at K from above or below
     if (g === at && event === 'storm') b *= .3
     free.push([g, a]); real.push([g, b])
   }
@@ -29,7 +29,7 @@ export function Population() {
   const { free, real, K } = useMemo(() => growth(s), [s]), top = Math.ceil(Math.max(s.k, s.n) * 1.3 / 100) * 100
   const cut = free.findIndex(p => p[1] > top), shown = cut < 0 ? free : [...free.slice(0, cut), [free[cut - 1][0] + (top - free[cut - 1][1]) / (free[cut][1] - free[cut - 1][1]), top]]
   const level = real.findIndex(p => Math.abs(p[1] - s.k) <= s.k * .03), end = Math.round(real.at(-1)[1])
-  const story = s.event === 'none' ? (level >= 0 ? `The population gets within 3% of the carrying capacity by generation ${level}, then levels off.` : `After 50 generations there are ${end.toLocaleString()} individuals, still short of the carrying capacity.`)
+  const story = s.event === 'none' ? (level === 0 ? 'The population starts at about the carrying capacity and stays there.' : level > 0 ? `The population gets within 3% of the carrying capacity by generation ${level}, then levels off.` : `After 50 generations there are ${end.toLocaleString()} individuals, still ${end > s.k ? 'above' : 'short of'} the carrying capacity.`)
     : s.event === 'storm' ? `The storm in generation 25 kills 70% of the population, whatever its size. By generation 50 there are ${end.toLocaleString()} individuals.`
       : `Habitat loss in generation 25 cuts the carrying capacity from ${s.k.toLocaleString()} to ${K.toLocaleString()}. By generation 50 there are ${end.toLocaleString()} individuals.`
   return <main className="w"><h1>Population growth</h1><p className="lead">See how the same species grows with limits and without them.</p>
@@ -66,7 +66,7 @@ export function makeProblem(random = Math.random) {
 
 function Practice() {
   const [p, setP] = useState(() => makeProblem()), [v, setV] = useState(''), [done, setDone] = useState(false), [n, setN] = useState([0, 0])
-  const x = Number(v.replace(/[,\s]/g, '')), ok = v.trim() !== '' && Math.abs(x - p.answer) <= p.answer * .001
+  const x = Number(v.replace(/[,\s]/g, '').replace(new RegExp(p.want + '$', 'i'), '')), ok = v.trim() !== '' && Math.abs(x - p.answer) <= p.answer * .001
   const check = () => { if (!v.trim() || done) return; setDone(true); setN([n[0] + (ok ? 1 : 0), n[1] + 1]) }
   return <section className="act"><h2 className="act-title">Practice the math{n[1] > 0 && <span className="done">{n[0]} of {n[1]} correct</span>}</h2><p>{p.text}</p>
     <label className="typed">Your answer in {p.want}<input inputMode="decimal" value={v} disabled={done} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && check()} autoComplete="off" /></label>

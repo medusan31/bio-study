@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { activities, guideHash, guides, vocab, vocabKey } from '../data.js'
+import { activities, guideHash, guides, lessonHash, vocab, vocabKey } from '../data.js'
 import { useStore } from '../store.jsx'
 import Activity, { MatchRound } from '../parts/Activity.jsx'
 import { Climate, Lines } from '../parts/Chart.jsx'
@@ -56,14 +56,15 @@ function Matching({ words }) {
 export default function Guide({ id, part, lesson }) {
   const g = guides.find(g => g.id === id), { state } = useStore(), words = vocab.filter(v => v.ch === id), M = id === 'M', base = guideHash(id)
   const acts = activities[id], done = acts.filter(a => state.guide[a.ref]?.d).length, known = words.filter(w => state.vocab[vocabKey(w)] === 1).length
-  useEffect(() => { if (lesson) document.getElementById('lesson-' + lesson)?.scrollIntoView() }, [lesson, id])
+  const show = l => document.getElementById('lesson-' + l)?.scrollIntoView(), slug = l => l.id.replace('.', '-').toLowerCase()
+  useEffect(() => { if (lesson) show(lesson) }, [lesson, id])
   const tabs = [['', 'Study guide', `${done} of ${acts.length} done`], ['words', 'Vocab list', `${known} of ${words.length} known`], ['cards', 'Flashcards'], ['match', 'Matching']]
   return <main className="w">
     <h1>{M ? g.title : `Chapter ${id}: ${g.title}`}</h1><p className="lead">{g.intro}</p>
     <div className="tabs" role="group" aria-label="Guide or vocab">{tabs.map(([k, t, note]) => <a key={k} href={'#' + base + (k && '-' + k)} aria-current={(part || '') === k ? 'page' : undefined}>{t}{note && <small>{note}</small>}</a>)}</div>
     {!part && <>
-      <nav className="jump" aria-label="Lessons">{g.lessons.map(l => <a key={l.id} href={`#${base}-${l.id.replace('.', '-').toLowerCase()}`}>{!M && l.id + ' '}{l.title}</a>)}</nav>
-      {g.lessons.map(l => <section className="les" key={l.id} id={'lesson-' + l.id.replace('.', '-').toLowerCase()}><h2>{!M && l.id + ' '}{l.title}</h2>
+      <nav className="jump" aria-label="Lessons">{g.lessons.map(l => <a key={l.id} href={'#' + (M ? `${base}-${slug(l)}` : lessonHash(l.id))} onClick={() => show(slug(l))}>{!M && l.id + ' '}{l.title}</a>)}</nav>
+      {g.lessons.map(l => <section className="les" key={l.id} id={'lesson-' + slug(l)}><h2>{!M && l.id + ' '}{l.title}</h2>
         {l.b.map((b, i) => <Fragment key={i}><Block b={b} /></Fragment>)}
         {SIM[`${id}/${l.id}`] && <p><a className="btn alt" href={'#' + SIM[`${id}/${l.id}`][0]}>{SIM[`${id}/${l.id}`][1]}</a></p>}</section>)}
       <div className="next"><a className="btn" href={`#${base}-cards`}>Study the vocab</a>{!M && <a className="btn alt" href={`#quiz-${id}`}>Quiz me on this chapter</a>}</div></>}

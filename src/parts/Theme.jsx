@@ -7,6 +7,7 @@ const KEY = 'biology-theme', device = matchMedia('(prefers-color-scheme: dark)')
 export default function Theme() {
   const [pick, setPick] = useState(() => local.get(KEY, null)), [dark, setDark] = useState(device.matches)
   useEffect(() => { const f = () => setDark(device.matches); device.addEventListener('change', f); return () => device.removeEventListener('change', f) }, [])
+  useEffect(() => { const f = e => { if (e.key !== KEY) return; const t = local.get(KEY, null); if (t) document.documentElement.dataset.theme = t; setPick(t) }; addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
   const now = pick || (dark ? 'dark' : 'light'), next = now === 'dark' ? 'light' : 'dark'
   const change = () => { local.set(KEY, next); document.documentElement.dataset.theme = next; setPick(next) }
   return <button className="theme" onClick={change} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}><svg viewBox="0 0 24 24" aria-hidden="true">{next === 'dark'

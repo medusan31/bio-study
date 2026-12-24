@@ -43,6 +43,13 @@ export function StoreProvider({ children }) {
     return () => { gone = true; stop?.() }
   }, [put])
 
+  // Another tab saved something. Use it, or this tab would overwrite it with older work.
+  useEffect(() => {
+    const f = e => { if ((e.key === KEY || e.key === null) && now.current && !now.current.user) { now.current = guest(); setState(now.current) } }
+    addEventListener('storage', f)
+    return () => removeEventListener('storage', f)
+  }, [])
+
   const flush = useCallback(async () => {
     clearTimeout(timer.current)
     const uid = now.current?.user?.uid, values = {}

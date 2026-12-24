@@ -12,7 +12,7 @@ export function Ask({ item, onChange, onEnter, as }) {
   const q = question[item.id]
   return <><Prompt q={q} as={as} />{q.type === 'mc'
     ? <div role="radiogroup" aria-label="Answer choices">{item.order.map((i, n) => <button key={i} role="radio" aria-checked={item.a === i} className={'opt' + (item.a === i ? ' on' : '')} onClick={() => onChange(i)}><b>{'ABCD'[n]}</b>{q.options[i].text}</button>)}</div>
-    : <label className="typed">Type one word<input value={item.a ?? ''} maxLength="40" autoComplete="off" autoCapitalize="off" spellCheck="false" onChange={e => onChange(e.target.value || null)} onKeyDown={e => e.key === 'Enter' && item.a && onEnter?.()} /><small>Capitals, plurals and small typos are okay.</small></label>}</>
+    : <label className="typed">Type one word<input value={item.a ?? ''} maxLength="40" autoComplete="off" autoCapitalize="off" spellCheck="false" onChange={e => onChange(e.target.value.trim() ? e.target.value : null)} onKeyDown={e => e.key === 'Enter' && item.a && onEnter?.()} /><small>Capitals, plurals and small typos are okay.</small></label>}</>
 }
 
 /** An answered question, with every choice explained in the order the student saw it. */

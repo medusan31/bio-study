@@ -54,9 +54,9 @@ function Run({ run, setRun, finish, quit }) {
     {item.options ? <><p className="meta">Choose the meaning</p><h1 className="ask">{plain(w)}</h1>
       <div role="radiogroup" aria-label="Meanings">{item.options.map((k, n) => <button key={k} role="radio" aria-checked={item.a === k} disabled={shown} className={'opt' + (shown ? k === item.k ? ' ok' : k === item.a ? ' no' : '' : k === item.a ? ' on' : '')} onClick={() => set(k)}><b>{'ABCD'[n]}</b>{word[k].def}</button>)}</div></>
       : <><p className="meta">Type the word{count > 1 && ` (${count} words)`}</p><h1 className="ask">{w.def}</h1>
-        {!shown && <label className="typed">Your answer<input ref={field} value={item.a ?? ''} maxLength="60" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck="false" onChange={e => set(e.target.value || null)} onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (item.a?.trim() && !e.repeat) reveal() }} /><small>Small typos are okay here, but a crossword needs exact spelling.</small></label>}</>}
+        {!shown && <label className="typed">Your answer<input ref={field} value={item.a ?? ''} maxLength="60" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck="false" onChange={e => set(e.target.value.trim() ? e.target.value : null)} onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (item.a?.trim() && !e.repeat) reveal() }} /><small>Small typos are okay here, but a crossword needs exact spelling.</small></label>}</>}
     {shown && <Verdict item={item} w={w} />}
-    <div className="btns foot">{shown ? <button ref={next} className="btn" onClick={go}>{last ? 'See results' : 'Next word'}</button> : <><button className="btn" disabled={!item.a?.trim()} onClick={() => reveal()}>Check</button><button className="btn alt" onClick={() => reveal(null)}>I don't know</button></>}</div></main>
+    <div className="btns foot">{shown ? <button ref={next} className="btn" onKeyDown={e => e.repeat && e.preventDefault()} onClick={go}>{last ? 'See results' : 'Next word'}</button> : <><button className="btn" disabled={!item.a?.trim()} onClick={() => reveal()}>Check</button><button className="btn alt" onClick={() => reveal(null)}>I don't know</button></>}</div></main>
 }
 
 function Verdict({ item, w }) {

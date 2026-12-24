@@ -18,7 +18,7 @@ export default function Quiz({ chapter, weakOnly, fresh }) {
   const [run, setRun] = useState(() => chapter || weakOnly || fresh ? null : readDraft(who)), old = useRef(readDraft(who))
   useEffect(() => { if (run) local.set(DRAFT, { ...run, who }) }, [run, who])
   const finish = async items => { local.set(DRAFT, null); const z = await addQuiz(items); location.hash = 'review-' + z.t }
-  if (run) return <Run run={run} setRun={setRun} finish={finish} quit={() => { local.set(DRAFT, null); setRun(null) }} />
+  if (run) return <Run run={run} setRun={setRun} finish={finish} quit={() => { local.set(DRAFT, null); old.current = null; setRun(null) }} />
   return <Setup key={(chapter || '') + weakOnly} chapter={chapter} weakOnly={weakOnly && weak.length > 0} weak={weak} old={old.current} resume={() => setRun(old.current)} start={(pool, n, instant) => setRun({ items: pickQuiz(pool, n, state.attempts), at: 0, instant, checked: [] })} />
 }
 
@@ -68,9 +68,9 @@ export function Ring({ pct }) {
 }
 
 export function Review({ t }) {
-  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), [all, setShow] = useState('all')
-  if (!quiz) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
-  const { items } = quiz, right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok)
+  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), items = quiz?.items.filter(i => question[i.id]) || [], [all, setShow] = useState('all')
+  if (!items.length) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
+  const right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok)
   const used = items.map(i => i.id), byCh = chapters.map(c => { const x = items.filter(i => String(question[i.id].ch) === c.id); return { c, n: x.length, k: x.filter(i => i.ok).length } }).filter(x => x.n)
   const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', items: missed.map(i => retryItem(question[i.id], i)), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
   return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(right === items.length ? 100 : Math.min(pct, 99))}</h1><p className="lead">{right} of {items.length} correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>Retry missed questions</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>

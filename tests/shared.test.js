@@ -171,3 +171,13 @@ test('the vocab quiz scrambles its choices every time', () => {
   for (let i = 0; i < 200; i++) for (const it of pickVocab(W.slice(0, 3), 3, {}, W)) if (it.options) places.add(it.options.indexOf(it.k))
   assert.equal(places.size, 4)
 })
+
+test('the logistic population always settles at the carrying capacity', () => {
+  const src = fs.readFileSync(new URL('../src/pages/Sims.jsx', import.meta.url), 'utf8')
+  const growth = new Function(src.slice(src.indexOf('export function growth'), src.indexOf('export function Population')).replace('export ', '') + 'return growth')()
+  for (const n of [2, 20, 500, 1000]) for (const r of [.05, .3, 1]) for (const k of [100, 500, 1000]) {
+    const v = growth({ n, r, k, event: 'none' }, 400).real.map(p => p[1])
+    assert.ok(Math.abs(v.at(-1) - k) < 1, `${n} ${r} ${k} ends at ${v.at(-1)}`)
+    assert.ok(v.every((x, i) => !i || (n <= k ? x >= v[i - 1] - 1e-9 && x <= k + 1e-9 : x <= v[i - 1] + 1e-9 && x >= k - 1e-9)), `${n} ${r} ${k} overshoots`)
+  }
+})
