@@ -2,6 +2,7 @@ import '@fontsource-variable/figtree'
 import './site.css'
 import { Component, StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { countPage } from './analytics.js'
 import { SIGN_IN } from './data.js'
 import { StoreProvider, useStore } from './store.jsx'
 import Account from './pages/Account.jsx'
@@ -70,6 +71,7 @@ function App() {
   useEffect(() => { const f = () => { visit(); setHash(location.hash.slice(1)) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const [page, title, at] = route(hash), view = hash.replace(/^((?:chapter-\d|microscope))-(?!words|cards|match).*/, '$1')
   useEffect(() => { document.title = title === 'Home' ? 'Biology practice' : `${title} | Biology practice` }, [title])
+  useEffect(() => { countPage(view, title) }, [view, title])
   const ready = !!state
   useEffect(() => {
     if (!ready) return
@@ -87,7 +89,7 @@ function App() {
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
     <div id="main" ref={box} tabIndex="-1">{state ? <Guard key={view}>{page}</Guard> : <p className="w">Loading…</p>}</div>
     {state && MATH.test(hash) && <Calculator />}
-    <footer><div className="w"><p>Biology practice for Chapters 2 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'}</p></div></footer></>
+    <footer><div className="w"><p>Biology practice for Chapters 2 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p></div></footer></>
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><StoreProvider><App /></StoreProvider></StrictMode>)

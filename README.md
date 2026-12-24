@@ -53,6 +53,7 @@ The site is built with React and Vite and hosted on GitHub Pages. There is no se
 | `src/parts/` | Pieces the pages share, such as questions, activities and charts |
 | `src/store.jsx` | Keeps track of progress and decides where to save it |
 | `src/cloud.js` | Everything that talks to Firebase |
+| `src/analytics.js` | Google Analytics, which counts visits to each page of the live site |
 | `src/firebase-config.js` | Firebase settings and the school's Microsoft tenant |
 | `src/site.css` | Colors and layout |
 | `shared/` | Grading, picking questions, finding weak spots, vocab quizzes, how crosswords behave and the calculator |
@@ -132,5 +133,6 @@ Crossword clues update by themselves when you change a meaning. If you add, remo
 
 - Students can see and change only their own work. Teachers can see and delete every student's work.
 - The site stores each student's name, school email, quiz results, vocab progress and study guide answers. Students can delete their saved work from their account page. Check your school's student data rules before using sign-in with a class.
+- Google Analytics counts visits to each page and uses cookies to tell visitors apart. It isn't sent names, answers or scores, and its ad features are off. To change or remove it, edit `src/analytics.js`.
 - This repository is public, so anyone can find the quiz answers in it. Scores are also worked out in the student's browser and could be faked. Use them to see who needs help, not as grades.
 - Firebase's free plan has daily limits. If the site reaches one, saving stops until the next day, but no one is charged.
