@@ -19,7 +19,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Study guides:** one for each chapter and one for the microscope, with 119 activities.
 - **Vocab:** 176 terms, with flashcards and a matching game in each guide.
 - **Simulators:** population growth, ecological pyramids, and a microscope with 4×, 10× and 40× objectives.
-- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row.
+- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
 The site also works without signing in. Progress then stays in that browser.

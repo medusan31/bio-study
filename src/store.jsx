@@ -12,7 +12,7 @@ export const local = {
   set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { /* private browsing: keep going without saving */ } },
 }
 const guest = () => ({ ...empty(), ...local.get(KEY, {}), user: null })
-const hasWork = g => g.attempts.length > 0 || g.quizzes.length > 0 || Object.keys(g.guide).length > 0 || Object.keys(g.vocab).length > 0
+export const hasWork = g => g.attempts.length > 0 || g.quizzes.length > 0 || Object.keys(g.guide).length > 0 || Object.keys(g.vocab).length > 0
 const reason = e => ({
   'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.',
   'auth/network-request-failed': 'Can\'t reach the sign-in service. Check your connection and try again.',
@@ -82,6 +82,21 @@ export function StoreProvider({ children }) {
         const s = now.current, a = { id: item.id, ok: grade(question[item.id], item.a, terms).ok, t: Date.now() }
         put({ ...s, attempts: [...s.attempts, a] })
         if (s.user) cloud.current.saveAttempts(s.user.uid, [a]).catch(failed)
+      },
+      // Takes the quiz's answers out of the skill scores too. A quiz and its answers share the same time.
+      async removeQuiz(t) {
+        const left = s => s.attempts.filter(a => a.t !== t), uid = now.current.user?.uid
+        try { if (uid) await cloud.current.removeQuiz(uid, t, left(now.current)) } catch (e) { console.error(e); throw new Error(reason(e)) }
+        const s = now.current
+        put({ ...s, quizzes: s.quizzes.filter(z => z.t !== t), attempts: left(s) })
+      },
+      async clearProgress() {
+        const uid = now.current.user?.uid
+        clearTimeout(timer.current)
+        try { if (uid) await cloud.current.clearProgress(uid) } catch (e) { console.error(e); throw new Error(reason(e)) }
+        pending.current = { guide: {}, vocab: {} }
+        local.set('biology-quiz', null)
+        put({ ...empty(), user: now.current.user })
       },
       async signIn() {
         try { setProblem(''); await cloud.current.signIn(); return true }

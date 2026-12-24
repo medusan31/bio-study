@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { SIGN_IN, activities, chapters, guides, vocab, vocabKey } from '../data.js'
-import { useStore } from '../store.jsx'
+import { hasWork, useStore } from '../store.jsx'
 import { SIMS } from './Sims.jsx'
 import { useWeak } from './Quiz.jsx'
 import Cells from '../parts/Cells.jsx'
@@ -32,12 +33,22 @@ export function Skills({ stats, none }) {
   return <><h2 className="band">Skills</h2>{stats.some(x => x.tries) ? chapters.map(c => { const s = stats.filter(x => String(x.ch) === c.id && x.tries); return s.length > 0 && <section key={c.id}><h3 className="sub">Chapter {c.id}: {c.title}</h3><div className="bars">{s.map(x => <div key={x.id}><span>{x.name}{x.weak && <em>Weak spot</em>}</span><div className="track"><i style={{ width: `${100 * x.right / x.tries}%` }} /></div><b>{x.right}/{x.tries}</b></div>)}</div></section> }) : <p>{none}</p>}</>
 }
 
-export function Past({ quizzes, link = true, none }) {
-  return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{quizzes.map(z => { const k = z.items.filter(i => i.ok).length, row = <><b>{Math.round(100 * k / z.items.length)}%</b><span>{k} of {z.items.length} correct</span><span>{when(z.t)}</span></>; return <li key={z.t}>{link ? <a href={'#review-' + z.t}>{row}</a> : <div>{row}</div>}</li> })}</ul> : <p>{none}</p>}</>
+export function Past({ quizzes, link = true, remove, none }) {
+  const [sure, setSure] = useState(null), [error, setError] = useState('')
+  const go = async t => { setError(''); try { await remove(t); setSure(null) } catch (e) { setError(e.message) } }
+  return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{quizzes.map(z => { const k = z.items.filter(i => i.ok).length, row = <><b>{Math.round(100 * k / z.items.length)}%</b><span>{k} of {z.items.length} correct</span><span>{when(z.t)}</span></>
+    return <li key={z.t}>{link ? <a href={'#review-' + z.t}>{row}</a> : <div>{row}</div>}{remove && sure !== z.t && <button className="btn alt" aria-label={`Delete quiz from ${when(z.t)}, ${k} of ${z.items.length} correct`} onClick={() => { setError(''); setSure(z.t) }}>Delete</button>}
+      {sure === z.t && <section role="group" aria-label="Delete this quiz"><p>Delete this quiz? Its answers will no longer count in your skills.</p><span className="btns"><button autoFocus className="btn danger" onClick={() => go(z.t)}>Delete quiz</button><button className="btn alt" onClick={() => setSure(null)}>Keep it</button></span>{error && <p className="error" role="alert">{error}</p>}</section>}</li> })}</ul> : <p>{none}</p>}</>
+}
+
+function Clear() {
+  const { clearProgress } = useStore(), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const go = async () => { setBusy(true); setError(''); try { await clearProgress(); window.scrollTo(0, 0) } catch (e) { setError(e.message); setBusy(false) } }
+  return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, skill scores, study guide answers and vocab progress.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
 }
 
 export function Progress() {
-  const { state } = useStore(), stats = useWeak()
+  const { state, removeQuiz } = useStore(), stats = useWeak()
   return <main className="w"><h1>Your progress</h1>{!state.user && <p className="notice">This is saved only in this browser. {SIGN_IN && <><a href="#account">Sign in</a> to use it on any device.</>}</p>}
-    <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} none="Your last 60 quizzes will be listed here." /></main>
+    <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} remove={removeQuiz} none="Your last 60 quizzes will be listed here." />{hasWork(state) && <Clear />}</main>
 }

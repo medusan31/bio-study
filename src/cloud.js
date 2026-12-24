@@ -41,8 +41,18 @@ export const saveProgress = (uid, values) => {
 export const saveAttempts = (uid, list) => setDoc(student(uid), { attempts: arrayUnion(...list), updated: serverTimestamp() }, { merge: true })
 export const saveQuiz = (uid, quiz) => setDoc(doc(db, 'users', uid, 'quizzes', String(quiz.t)), { t: quiz.t, items: quiz.items })
 
+export async function removeQuiz(uid, t, attempts) {
+  await updateDoc(student(uid), { attempts, updated: serverTimestamp() })
+  await deleteDoc(doc(db, 'users', uid, 'quizzes', String(t)))
+}
+
+const eraseQuizzes = async uid => { for (const d of (await getDocs(quizzesOf(uid))).docs) await deleteDoc(d.ref) }
+export async function clearProgress(uid) {
+  await eraseQuizzes(uid)
+  await updateDoc(student(uid), { attempts: [], guide: {}, vocab: {}, updated: serverTimestamp() })
+}
 async function erase(uid) {
-  for (const d of (await getDocs(quizzesOf(uid))).docs) await deleteDoc(d.ref)
+  await eraseQuizzes(uid)
   await deleteDoc(student(uid))
 }
 export async function removeMe() {

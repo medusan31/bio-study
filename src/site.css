@@ -92,3 +92,5 @@ details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;fo
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .offer{background:var(--tint)}.offer .w{flex-wrap:wrap;padding-block:8px}.offer .btns{margin:0}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;margin:14px 0}.tools label{font-weight:600}.wide{width:100%}.wide small{display:block}
+.past li:has(>.btn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}.past section{padding-bottom:16px}.past section p{margin:0}
+@media(max-width:560px){.past li:has(>.btn){gap:10px}.past li:has(>.btn) a{grid-template-columns:62px minmax(0,1fr);gap:0 10px}.past li:has(>.btn) a span:last-child{grid-column:2}.past li:has(>.btn) a b{grid-row:span 2}}
