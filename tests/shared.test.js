@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gradeTyped, grade, normalize } from '../shared/grade.js'
-import { pickQuiz, similar, skillStats } from '../shared/quiz.js'
+import { makeItem, pickQuiz, retryItem, similar, skillStats } from '../shared/quiz.js'
 const load = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'))
 const Q = load('questions'), K = load('skills'), V = load('vocab'), G = load('guides'), terms = V.map(v => v.term)
 const by = w => Q.find(q => q.answers?.includes(w))
@@ -153,4 +153,21 @@ test('crossword backspace, check, reveal and instant check', () => {
   g = cw.type(b, cw.setInstant(b, cw.start(b), true), 'Q'); assert.equal(g.marks['0,0'], 'wrong')
   g = cw.setInstant(b, g, false); g = cw.type(b, cw.pick(b, g, '0,0'), 'W'); assert.equal(g.marks['0,0'], undefined)
   assert.equal(cw.reveal(b, cw.start(b), Object.keys(b.cells)).done, true)
+})
+
+test('retrying a question moves the right answer to a different letter', () => {
+  for (const q of load('questions')) {
+    const last = makeItem(q), next = retryItem(q, last)
+    assert.equal(next.a, null)
+    if (q.type !== 'mc') { assert.equal(next.order, null); continue }
+    assert.deepEqual([...next.order].sort(), q.options.map((_, i) => i))
+    const right = q.options.findIndex(o => o.correct)
+    assert.notEqual(next.order.indexOf(right), last.order.indexOf(right), q.id)
+  }
+})
+
+test('the vocab quiz scrambles its choices every time', () => {
+  const places = new Set()
+  for (let i = 0; i < 200; i++) for (const it of pickVocab(W.slice(0, 3), 3, {}, W)) if (it.options) places.add(it.options.indexOf(it.k))
+  assert.equal(places.size, 4)
 })

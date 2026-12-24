@@ -6,6 +6,13 @@ export function shuffle(list, random = Math.random) {
 
 export const makeItem = q => ({ id: q.id, order: q.type === 'mc' ? shuffle(q.options.map((_, i) => i)) : null, a: null })
 
+/** The same question again, with the choices reordered so the right answer is never under the same letter as last time. */
+export function retryItem(q, last) {
+  const item = makeItem(q), at = order => order.findIndex(i => q.options[i].correct)
+  while (item.order && last.order && at(item.order) === at(last.order)) item.order = shuffle(item.order)
+  return item
+}
+
 /** Pick n questions. Ones the student has seen least come up first, with enough chance mixed in to vary. */
 export function pickQuiz(pool, n, attempts = [], random = Math.random) {
   const seen = {}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../../shared/grade.js'
-import { message, pickQuiz, skillStats } from '../../shared/quiz.js'
+import { message, pickQuiz, retryItem, skillStats } from '../../shared/quiz.js'
 import { chapters, lessonHash, question, questions, skill, skills, terms } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { Ask, Explained, Similar } from '../parts/Question.jsx'
@@ -68,14 +68,14 @@ export function Ring({ pct }) {
 }
 
 export function Review({ t }) {
-  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), [show, setShow] = useState(null)
+  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), [all, setShow] = useState('all')
   if (!quiz) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
-  const { items } = quiz, right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok), all = show ?? (missed.length ? 'missed' : 'all')
+  const { items } = quiz, right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok)
   const used = items.map(i => i.id), byCh = chapters.map(c => { const x = items.filter(i => String(question[i.id].ch) === c.id); return { c, n: x.length, k: x.filter(i => i.ok).length } }).filter(x => x.n)
-  const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', items: missed.map(i => ({ id: i.id, order: i.order, a: null })), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
+  const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', items: missed.map(i => retryItem(question[i.id], i)), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
   return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(right === items.length ? 100 : Math.min(pct, 99))}</h1><p className="lead">{right} of {items.length} correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>Retry missed questions</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
     {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
-    <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button></div></div>
+    <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button></div></div>
     {items.map((it, n) => (all === 'all' || !it.ok) && <article className="q" key={it.id}><p className="meta">Question {n + 1}. {skill[question[it.id].skill].name}</p><p className={'verdict ' + (it.ok ? 'good' : 'bad')}>{it.ok ? 'Correct' : it.a === null ? 'No answer' : 'Not quite'}</p><Explained item={it} ok={it.ok} as="h3" /><div className="btns"><Similar q={question[it.id]} used={used} link={it.ok} />{!it.ok && <a className="btn alt" href={'#' + lessonHash(skill[question[it.id].skill].lesson)}>Read this in the study guide</a>}</div></article>)}
   </main>
 }
