@@ -25,7 +25,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 198)
+  assert.ok(Q.length >= 200)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)

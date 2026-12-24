@@ -11,11 +11,11 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 | 4 | Ecosystems | 44 |
 | 5 | Populations | 32 |
 | 6 | Communities and Ecosystem Dynamics | 25 |
-| 7 | Humans and Global Change | 20 |
+| 7 | Humans and Global Change | 22 |
 
 ## What's on the site
 
-- **Quizzes:** 198 questions covering 36 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 200 questions covering 36 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
 - **Study guides:** one for each chapter and one for the microscope, with 119 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.

@@ -21,7 +21,7 @@ function build(p) {
 
 export default function Crosswords() {
   const { state } = useStore(), saved = readAll(state.user?.uid || '')
-  return <main className="w"><h1>Crosswords</h1><p className="lead">Read the meaning and spell the word. Leave out spaces and hyphens.</p>
+  return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here by typing in the squares, or print them. Leave out spaces and hyphens.</p>
     <div className="rows">{crosswords.map(p => { const s = saved[p.id], started = s && Object.keys(s.fill).length > 0
       return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{p.id.startsWith('finals') && ' from the finals list'}{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
 }
@@ -76,7 +76,7 @@ function Puzzle({ p }) {
   const restart = () => { setGame(NEW); setWrong([]); setNote(''); setSure(false) }
   const clues = dir => <section><h2>{dir === 'down' ? 'Down' : 'Across'}</h2><ol className="ord clues">{entries.filter(e => e.dir === dir).map(e => <li key={e.i} className={entry === e ? 'now' : ''}><button aria-current={entry === e ? 'true' : undefined} onClick={() => open(e)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)}{solved(e) && <em> Solved</em>}</span></button></li>)}</ol></section>
 
-  return <main className="w cross"><p className="noprint"><a href="#crosswords">All crosswords</a></p><h1>{name(p)}</h1>
+  return <main className="w cross"><p className="noprint"><a href="#crosswords">All crosswords</a></p><h1>{name(p)}</h1><p className="noprint">Pick a square or a clue, then type. Pick the same square again to switch between across and down.</p>
     {done && <div className="ch ok noprint" role="status"><b>You finished it{hints ? ` with ${hints} hint${hints === 1 ? '' : 's'}` : ' without any hints'}.</b></div>}
     <div className="board"><div>
       <div className="clue noprint"><button aria-label="Previous clue" onClick={() => step(-1)}>‹</button><p aria-live="polite"><b>{entry.n} {entry.dir}</b> {entry.w.def} {sizes(entry.w)}</p><button aria-label="Next clue" onClick={() => step(1)}>›</button></div>
