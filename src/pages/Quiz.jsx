@@ -46,17 +46,18 @@ function Run({ run, setRun, finish, quit }) {
   useEffect(() => { if (first.current) { first.current = false; return } top.current?.focus({ preventScroll: true }); scrollTo(0, 0) }, [at])
   const set = a => { setAsk(''); setRun({ ...run, items: items.map((x, i) => i === at ? { ...x, a } : x) }) }
   const go = i => { setAsk(''); setRun({ ...run, at: i }) }
-  const blank = items.filter(i => i.a === null).length
+  const blank = items.filter(i => i.a === null).length, skipped = items.slice(0, at).filter(i => i.a === null).length
   const end = () => blank && ask !== 'end' ? setAsk('end') : finish(items)
   const check = () => setRun({ ...run, checked: [...checked, at] })
   const ok = isChecked && grade(q, item.a, terms).ok
   return <main className="w narrow"><div className="bar" ref={top} tabIndex="-1"><span>Question {at + 1} of {items.length}</span><button className="link" onClick={() => setAsk(ask === 'quit' ? '' : 'quit')}>Quit</button></div>
-    <div className="track" aria-hidden="true"><i style={{ width: `${100 * items.filter(i => i.a !== null).length / items.length}%` }} /></div>
+    <div className="track" aria-hidden="true"><i style={{ width: `${100 * (at + 1) / items.length}%` }} /></div>
+    {skipped > 0 && <p className="skipped">You skipped {skipped} question{skipped === 1 ? '' : 's'}. <button className="link" onClick={() => go(items.findIndex(i => i.a === null))}>Go back to {skipped === 1 ? 'it' : 'the first one'}</button></p>}
     {ask === 'quit' && <div className="notice"><p>Quit this quiz? These answers won't be saved.</p><div className="btns"><button className="btn" onClick={() => setAsk('')}>Keep going</button><button className="btn alt" onClick={quit}>Quit</button></div></div>}
     <p className="meta">Chapter {q.ch}: {skill[q.skill].name}</p>
     {isChecked ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} />{!ok && <Similar key={item.id} q={q} used={items.map(i => i.id)} link />}</> : <Ask item={item} onChange={set} onEnter={instant ? check : last ? end : () => go(at + 1)} />}
     {ask === 'end' && <div className="notice" role="alert"><p>{blank} question{blank === 1 ? ' has' : 's have'} no answer. {blank === 1 ? 'It counts' : 'They count'} as wrong in your score.</p><div className="btns"><button className="btn" onClick={() => go(items.findIndex(i => i.a === null))}>Go to the first one</button><button className="btn alt" onClick={() => finish(items)}>Finish anyway</button></div></div>}
-    <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Back</button>}
+    <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Previous</button>}
       {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div></main>
 }
 

@@ -49,7 +49,7 @@ function Run({ run, setRun, finish, quit }) {
   const go = () => { setAsk(false); if (last) finish(items); else { setRun({ ...run, at: at + 1, shown: false }); scrollTo(0, 0) } }
   const answered = items.slice(0, shown ? at + 1 : at), count = plain(w).split(/[ -]/).length
   return <main className="w narrow"><div className="bar"><span>Word {at + 1} of {items.length}</span><button className="link" onClick={() => setAsk(!ask)}>Stop here</button></div>
-    <div className="track" aria-hidden="true"><i style={{ width: `${100 * answered.length / items.length}%` }} /></div>
+    <div className="track" aria-hidden="true"><i style={{ width: `${100 * (at + 1) / items.length}%` }} /></div>
     {ask && <div className="notice"><p>{answered.length ? `See your results for the ${answered.length} word${answered.length === 1 ? '' : 's'} you've done?` : 'Quit this quiz?'}</p><div className="btns"><button className="btn" onClick={() => setAsk(false)}>Keep going</button>{answered.length ? <button className="btn alt" onClick={() => finish(answered)}>See results</button> : <button className="btn alt" onClick={quit}>Quit</button>}</div></div>}
     {item.options ? <><p className="meta">Choose the meaning</p><h1 className="ask">{plain(w)}</h1>
       <div role="radiogroup" aria-label="Meanings">{item.options.map((k, n) => <button key={k} role="radio" aria-checked={item.a === k} disabled={shown} className={'opt' + (shown ? k === item.k ? ' ok' : k === item.a ? ' no' : '' : k === item.a ? ' on' : '')} onClick={() => set(k)}><b>{'ABCD'[n]}</b>{word[k].def}</button>)}</div></>
