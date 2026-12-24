@@ -6,19 +6,22 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
-| 2 | Chemistry of Life | 45 |
+| 2 | Chemistry of Life | 47 |
 | 3 | The Biosphere | 30 |
-| 4 | Ecosystems | 35 |
-| 5 | Populations | 25 |
+| 4 | Ecosystems | 44 |
+| 5 | Populations | 32 |
 | 6 | Communities and Ecosystem Dynamics | 25 |
 | 7 | Humans and Global Change | 20 |
 
 ## What's on the site
 
-- **Quizzes:** 180 questions covering 36 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 198 questions covering 36 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
 - **Study guides:** one for each chapter and one for the microscope, with 119 activities.
-- **Vocab:** 176 terms, with flashcards and a matching game in each guide.
-- **Simulators:** population growth, ecological pyramids, and a microscope with 4×, 10× and 40× objectives.
+- **Vocab:** 177 terms, with flashcards and a matching game in each guide.
+- **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.
+- **Crosswords:** two finals reviews and one for each chapter, with hints, an optional word bank and a print button.
+- **Calculator:** a button on quizzes, study guides and the simulators that use math.
+- **Simulators:** population growth, ecological pyramids with a unit conversion table, and a microscope with 4×, 10× and 40× objectives.
 - **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
@@ -37,7 +40,8 @@ The site is built with React and Vite and hosted on GitHub Pages. There is no se
 | `src/cloud.js` | Everything that talks to Firebase |
 | `src/firebase-config.js` | Firebase settings and the school's Microsoft tenant |
 | `src/site.css` | Colors and layout |
-| `shared/` | Grading, picking questions and finding weak spots |
+| `shared/` | Grading, picking questions, finding weak spots, vocab quizzes and the calculator |
+| `scripts/` | Lays out the crosswords |
 | `tests/` | Automatic checks for grading, question picking and content |
 | `firestore.rules` | Who can see and change saved work |
 | `.github/workflows/pages.yml` | Tests, builds and publishes the site |
@@ -100,6 +104,12 @@ Questions are in `src/data/questions.json`. This is a multiple-choice question:
 ```
 
 A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
+
+### Change the vocab
+
+Vocab is in `src/data/vocab.json`, and the scientific method words are in `src/data/science.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Together they make the finals list.
+
+Crossword clues update by themselves when you change a meaning. If you add, remove or rename a word, run `npm run crosswords` to lay out the puzzles again.
 
 ## Privacy and limits
 

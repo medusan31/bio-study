@@ -47,6 +47,11 @@ export function Population() {
 }
 
 const LEVELS = [['Grass', 'Producers'], ['Grasshoppers', 'Primary consumers'], ['Frogs', 'Secondary consumers'], ['Hawks', 'Tertiary consumers']]
+const CONVERT = [['J', 'kJ', 'Divide by 1,000', '5,000 J = 5 kJ'], ['kJ', 'MJ', 'Divide by 1,000', '2,500 kJ = 2.5 MJ'], ['J', 'MJ', 'Divide by 1,000,000', '3,000,000 J = 3 MJ'], ['MJ', 'kJ', 'Multiply by 1,000', '4 MJ = 4,000 kJ'], ['kJ', 'J', 'Multiply by 1,000', '0.6 kJ = 600 J'], ['MJ', 'J', 'Multiply by 1,000,000', '0.2 MJ = 200,000 J']]
+
+const Convert = () => <section className="try"><h2>Convert energy units</h2><p>1 MJ (megajoule) = 1,000 kJ (kilojoules) = 1,000,000 J (joules). Divide to change to a larger unit, and multiply to change to a smaller one.</p>
+  <table className="stack"><thead><tr><th scope="col">Change</th><th scope="col">What to do</th><th scope="col">Example</th></tr></thead><tbody>{CONVERT.map(([a, b, how, ex]) => <tr key={a + b}><td><b>{a} to {b}</b></td><td data-l="What to do">{how}</td><td data-l="Example">{ex}</td></tr>)}</tbody></table></section>
+
 const UNITS = { J: 1, kJ: 1e3, MJ: 1e6 }
 const fmt = x => x >= .001 ? x.toLocaleString('en-US', { maximumSignificantDigits: 6 }) : x.toExponential(2)
 
@@ -77,6 +82,7 @@ export function Pyramid() {
       <p className="finding" role="status">{real ? 'At true scale, the top levels almost disappear. That is why there are far fewer hawks than grasshoppers.' : `Only ${fmt((pct / 100) ** 3 * 100)}% of the producers' energy reaches the hawks.`}</p></div>
       <div className="controls"><Slider label="Energy in the producers" min="3" max="6" step="0.05" value={e} show={`${fmt(base)} kJ`} onChange={setE} /><Slider label="Energy passed to the next level" min="5" max="20" step="1" value={pct} show={pct + '%'} onChange={setPct} />
         <Choice legend="Show energy in" value={unit} onChange={setUnit} options={[['J', 'J'], ['kJ', 'kJ'], ['MJ', 'MJ']]} /><Choice legend="Bar widths" value={real} onChange={setReal} options={[[false, 'Easy to read'], [true, 'True scale']]} /></div></div>
+    <Convert />
     <Practice />
     <section className="try"><h2>Think about it</h2><Ask q="Why are there rarely more than four or five levels?">So little energy is left at the top that another level couldn't get enough to survive.</Ask><Ask q="Why can one hectare feed more people with grain than with beef?">Eating grain makes people primary consumers. Feeding the grain to cattle first adds a level, and most of its energy is lost there.</Ask></section></main>
 }

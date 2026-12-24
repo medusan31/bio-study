@@ -9,9 +9,15 @@ import Guide from './pages/Guide.jsx'
 import Home, { Guides, Progress } from './pages/Home.jsx'
 import Quiz, { Review } from './pages/Quiz.jsx'
 import Students, { Student } from './pages/Students.jsx'
+import Crosswords, { Crossword } from './pages/Crosswords.jsx'
+import VocabQuiz from './pages/VocabQuiz.jsx'
+import Calculator from './parts/Calculator.jsx'
 import Sims, { Microscope, Population, Pyramid } from './pages/Sims.jsx'
 
 const PARTS = ['words', 'cards', 'match']
+
+// Pages that can have math on them.
+const MATH = /^(quiz|review-|sim-pyramid|sim-population|(chapter-\d|microscope)(?!.*-(words|cards|match)$))/
 
 /** Turns the part of the address after # into [page, title, menu item]. */
 function route(h) {
@@ -23,7 +29,10 @@ function route(h) {
   if ((m = /^quiz(?:-([2-7]|weak|new))?$/.exec(h))) return [<Quiz key={h} chapter={/\d/.test(m[1]) ? m[1] : ''} weakOnly={m[1] === 'weak'} fresh={m[1] === 'new'} />, 'Quiz', 'quiz']
   if ((m = /^review-(\d+)$/.exec(h))) return [<Review key={h} t={m[1]} />, 'Quiz review', 'quiz']
   if ((m = /^student-(\w+)$/.exec(h))) return [<Student key={h} uid={m[1]} />, 'Student', 'students']
+  if ((m = /^crossword-([\w-]+)$/.exec(h))) return [<Crossword key={h} id={m[1]} />, 'Crossword', 'quiz']
   switch (h) {
+    case 'vocab-quiz': return [<VocabQuiz />, 'Vocab quiz', 'quiz']
+    case 'crosswords': return [<Crosswords />, 'Crosswords', 'quiz']
     case 'students': return [<Students />, 'Students', 'students']
     case 'guides': return [<Guides />, 'Study guides', 'guides']
     case 'sims': return [<Sims />, 'Simulators', 'sims']
@@ -49,6 +58,7 @@ function App() {
     {problem && <div className="problem" role="alert"><div className="w"><p>{problem}</p><button className="link" onClick={dismiss}>Close</button></div></div>}
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
     <div id="main" ref={box} tabIndex="-1">{state ? page : <p className="w">Loading…</p>}</div>
+    {state && MATH.test(hash) && <Calculator />}
     <footer><div className="w"><p>Biology practice for Chapters 2 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'}</p></div></footer></>
 }
 

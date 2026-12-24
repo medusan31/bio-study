@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { skillStats } from '../../shared/quiz.js'
-import { activities, questions, skills, vocab } from '../data.js'
+import { activities, questions, skills, vocab, vocabKey } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Past, Skills } from './Home.jsx'
 
 const ACTS = Object.values(activities).flat(), day = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Never'
 const summary = s => {
   const n = s.attempts.length, stats = skillStats(skills, questions, s.attempts)
-  return { ...s, n, pct: n ? Math.round(100 * s.attempts.filter(a => a.ok).length / n) : null, done: ACTS.filter(a => s.guide[a.ref]?.d).length, known: Object.values(s.vocab).filter(v => v === 1).length, weak: stats.filter(x => x.weak), stats }
+  return { ...s, n, pct: n ? Math.round(100 * s.attempts.filter(a => a.ok).length / n) : null, done: ACTS.filter(a => s.guide[a.ref]?.d).length, known: vocab.filter(v => s.vocab[vocabKey(v)] === 1).length, weak: stats.filter(x => x.weak), stats }
 }
 
 function useCloud(fn, deps) {

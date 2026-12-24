@@ -95,7 +95,7 @@ export function StoreProvider({ children }) {
         clearTimeout(timer.current)
         try { if (uid) await cloud.current.clearProgress(uid) } catch (e) { console.error(e); throw new Error(reason(e)) }
         pending.current = { guide: {}, vocab: {} }
-        local.set('biology-quiz', null)
+        for (const k of ['biology-quiz', 'biology-vocab-quiz', 'biology-crosswords']) local.set(k, null)
         put({ ...empty(), user: now.current.user })
       },
       async signIn() {

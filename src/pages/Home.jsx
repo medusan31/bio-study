@@ -10,7 +10,7 @@ const count = (state, id) => { const a = activities[id], w = vocab.filter(v => v
 
 export default function Home() {
   const { state } = useStore(), weak = useWeak().filter(s => s.weak)
-  return <main><section className="hero"><Cells /><div className="w"><h1>Practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus study guides, vocab and simulators for Chapters 2 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#guides">Open the study guides</a></div></div></section>
+  return <main><section className="hero"><Cells /><div className="w"><h1>Practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides and simulators for Chapters 2 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div></div></section>
     <div className="w">{weak.length > 0 && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul><a className="btn" href="#quiz-weak">Practice these</a></section>}
       <ChapterList state={state} title="Chapters" note="The study guides are interactive versions of the ones on Canvas, except for Chapter 2." />
       <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
@@ -44,7 +44,7 @@ export function Past({ quizzes, link = true, remove, none }) {
 function Clear() {
   const { clearProgress } = useStore(), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const go = async () => { setBusy(true); setError(''); try { await clearProgress(); window.scrollTo(0, 0) } catch (e) { setError(e.message); setBusy(false) } }
-  return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, skill scores, study guide answers and vocab progress.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
+  return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, skill scores, study guide answers, vocab progress and crosswords.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
 }
 
 export function Progress() {

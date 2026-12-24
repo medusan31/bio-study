@@ -1,0 +1,11 @@
+[
+{"term":"Hypothesis","def":"A possible explanation that can be tested.","lesson":"S","ch":"S","final":true},
+{"term":"Prediction","def":"A statement of what you expect to happen in a test.","lesson":"S","ch":"S","final":true},
+{"term":"Experiment","def":"A test in which a scientist changes one factor and keeps the others the same.","lesson":"S","ch":"S","final":true},
+{"term":"Independent variable","def":"The one factor that a scientist changes on purpose.","lesson":"S","ch":"S","final":true},
+{"term":"Dependent variable","def":"The factor that is measured, because it may respond to the change.","lesson":"S","ch":"S","final":true},
+{"term":"Control variable","def":"A factor kept the same so that it can't affect the results.","lesson":"S","ch":"S","final":true},
+{"term":"Control group","def":"The part of a test that doesn't get the change, used for comparison.","lesson":"S","ch":"S","final":true},
+{"term":"Data","def":"Information collected by observing and measuring.","lesson":"S","ch":"S","final":true},
+{"term":"Conclusion","def":"A statement of what the evidence shows, made after a test.","lesson":"S","ch":"S","final":true}
+]

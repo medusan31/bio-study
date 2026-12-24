@@ -12,6 +12,7 @@
     "emulators": "npx firebase-tools@14 emulators:start --project demo-bio",
     "build": "vite build",
     "preview": "vite preview",
+    "crosswords": "node scripts/build-crosswords.mjs",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

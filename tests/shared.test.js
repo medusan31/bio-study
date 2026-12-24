@@ -1,3 +1,5 @@
+import { calculate } from '../shared/calc.js'
+import { alsoRight, gradeVocab, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -22,8 +24,9 @@ test('every vocab question accepts its answers and rejects its confused terms', 
   }
 })
 test('question bank is complete', () => {
-  assert.equal(new Set(Q.map(q => q.id)).size, 180)
-  for (const k of K) assert.equal(Q.filter(q => q.skill === k.id).length, 5, k.id)
+  assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
+  assert.ok(Q.length >= 198)
+  for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
     for (const o of q.options) assert.ok(o.correct ? o.why : o.tempting && o.wrong, q.id)
@@ -34,7 +37,7 @@ test('question bank is complete', () => {
 })
 test('similar questions share the skill and avoid ones already seen', () => {
   const q = Q[0], avoid = [q.id]
-  for (let i = 0; i < 4; i++) { const s = similar(Q, q, avoid); assert.equal(s.skill, q.skill); assert.ok(!avoid.includes(s.id)); avoid.push(s.id) }
+  for (let i = 1; i < Q.filter(x => x.skill === q.skill).length; i++) { const s = similar(Q, q, avoid); assert.equal(s.skill, q.skill); assert.ok(!avoid.includes(s.id)); avoid.push(s.id) }
   assert.equal(similar(Q, q, avoid).id, avoid[1]) // all used: the oldest comes back first
 })
 test('quizzes have no repeats and prefer unseen questions', () => {
@@ -57,5 +60,57 @@ test('energy practice problems have correct answers', async () => {
     const p = makeProblem(), m = /The (.+?) in an ecosystem hold ([\d,]+) (\w+) .*many (\w+) .*? the (.+?)\?/.exec(p.text)
     const want = +m[2].replaceAll(',', '') * joules[m[3]] / 10 ** (level[m[5]] - level[m[1]]) / joules[m[4]]
     assert.ok(Math.abs(want - p.answer) <= want * 1e-9, p.text)
+  }
+})
+
+const S = JSON.parse(fs.readFileSync(new URL('../src/data/science.json', import.meta.url), 'utf8')), W = [...S, ...V.filter(v => v.ch !== 'M')], T = W.map(w => w.term)
+const X = JSON.parse(fs.readFileSync(new URL('../src/data/crosswords.json', import.meta.url), 'utf8'))
+
+test('the calculator gets sums right', () => {
+  for (const [t, v] of [['50000×10%', 5000], ['1+2×3', 7], ['(6+9+4+8+3)÷5×400', 2400], ['200+10%', 220], ['200-10%', 180], ['0.1+0.2', 0.3], ['-5+8', 3], ['3×−2', -6], ['2(3+4)', 14], ['1,000/8', 125], ['25×10×10×10÷1000', 25], ['1e+21×2', 2e21], ['5.', 5]]) assert.equal(calculate(t), v, t)
+  for (const t of ['', '5+', '(2+3', '5÷0', '2+)', '1..2', '%']) assert.equal(calculate(t), null, t)
+})
+
+test('every vocab word is graded right, and never accepts a different word', () => {
+  for (const w of W) {
+    for (const a of [plain(w), plain(w).toLowerCase() + 's', ...alsoRight(w)]) assert.ok(gradeVocab({ a }, w, T).ok, `${w.term}: ${a}`)
+    for (const x of W) if (x !== w && !alsoRight(w).includes(x.term)) assert.ok(!gradeVocab({ a: plain(x) }, w, T).ok, `${x.term} for ${w.term}`)
+  }
+})
+
+test('vocab quizzes mix typing and choices fairly', () => {
+  for (let i = 0; i < 100; i++) {
+    const quiz = pickVocab(W, 30, {}, W)
+    assert.equal(new Set(quiz.map(q => q.k)).size, 30); assert.equal(quiz.filter(q => q.options).length, 10)
+    for (const q of quiz.filter(q => q.options)) {
+      const w = W.find(x => keyOf(x) === q.k)
+      assert.equal(new Set(q.options).size, 4); assert.ok(q.options.includes(q.k))
+      for (const k of q.options) if (k !== q.k) assert.ok(!alsoRight(w).includes(W.find(x => keyOf(x) === k).term))
+    }
+  }
+  assert.equal(pickVocab(W.slice(0, 1), 1, {}, W).length, 1)
+})
+
+test('vocab meanings do not contain the whole answer', () => {
+  for (const w of W) assert.ok(!plain(w).toLowerCase().split(/[ -]/).every(p => new RegExp(`\\b${p}s?\\b`, 'i').test(w.def)), w.term)
+})
+
+test('crosswords are laid out correctly', () => {
+  assert.equal(X.length, 8)
+  for (const p of X) {
+    const at = {}, seen = new Set(p.entries.map(e => e.k))
+    assert.equal(seen.size, p.entries.length); assert.ok(p.entries.length >= 11, p.title)
+    for (const e of p.entries) [...letters(W.find(w => keyOf(w) === e.k))].forEach((c, i) => {
+      const x = e.x + (e.dir === 'across' ? i : 0), y = e.y + (e.dir === 'down' ? i : 0)
+      assert.ok(x < p.w && y < p.h); assert.ok(!at[[x, y]] || at[[x, y]] === c, p.title); at[[x, y]] = c
+    })
+    // Every run of letters must be a word with a clue.
+    const runs = []
+    for (const [dir, w, h] of [['across', p.w, p.h], ['down', p.h, p.w]]) for (let b = 0; b < h; b++) for (let a = 0, s = ''; a <= w; a++) { const c = at[dir === 'across' ? [a, b] : [b, a]]; if (c) s += c; else { if (s.length > 1) runs.push(`${dir} ${dir === 'across' ? [a - s.length, b] : [b, a - s.length]} ${s}`); s = '' } }
+    assert.deepEqual(runs.sort(), p.entries.map(e => `${e.dir} ${[e.x, e.y]} ${letters(W.find(w => keyOf(w) === e.k))}`).sort(), p.title)
+    // Every word must connect to the rest.
+    const todo = [Object.keys(at)[0]], done = new Set(todo)
+    while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const k of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(String)) if (at[k] && !done.has(k)) { done.add(k); todo.push(k) } }
+    assert.equal(done.size, Object.keys(at).length, p.title)
   }
 })

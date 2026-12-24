@@ -1,0 +1,42 @@
+import { gradeTyped, normalize } from './grade.js'
+import { shuffle } from './quiz.js'
+
+export const keyOf = w => `${w.ch}/${w.term}`
+/** The word as a student would write it: "Nucleus (of an atom)" is just "Nucleus". */
+export const plain = w => w.term.replace(/\s*\(.*\)/, '')
+export const letters = w => normalize(plain(w)).toUpperCase()
+export const isFinals = w => !!(w.list || w.final)
+
+// Other answers that are also right. The first two pairs mean nearly the same thing.
+const ALSO = {
+  'Autotroph': ['Primary producer', 'Producer'], 'Primary producer': ['Autotroph', 'Producer'], 'Heterotroph': ['Consumer'], 'Consumer': ['Heterotroph'],
+  'Groups/Families': ['Groups', 'Family', 'Families'], 'Taiga': ['Boreal forest'], 'pH scale': ['pH'], 'Reactant': ['Chemical reactant'], 'Chemical bond': ['Bond'],
+  'Control variable': ['Controlled variable', 'Constant'], 'Control group': ['Control'], 'Cellular respiration': ['Respiration'], 'Ecological succession': ['Succession'],
+  'Density-dependent limiting factor': ['Density-dependent factor', 'Density-dependent'], 'Density-independent limiting factor': ['Density-independent factor', 'Density-independent'],
+  'Competitive exclusion principle': ['Competitive exclusion'], 'Biological magnification': ['Biomagnification'], 'Ecological pyramid': ['Energy pyramid'], 'Niche': ['Ecological niche'],
+}
+export const alsoRight = w => ALSO[w.term] || []
+
+/** Three wrong definitions, from the same lesson when it has enough words, then the same chapter. */
+export function wrongChoices(w, words, random = Math.random) {
+  const others = shuffle(words.filter(x => x.term !== w.term && !alsoRight(w).includes(x.term)), random)
+  const near = x => x.lesson === w.lesson ? 0 : x.ch === w.ch ? 1 : 2
+  return others.sort((a, b) => near(a) - near(b)).slice(0, 3)
+}
+
+/**
+ * Pick n words and ask about two thirds of them by typing. Words marked as missed (0) come first,
+ * then words not marked yet, then known ones (1), with enough chance mixed in to vary.
+ */
+export function pickVocab(pool, n, known, words, random = Math.random) {
+  const rank = w => ({ 0: 0, 1: 2 })[known[keyOf(w)]] ?? 1
+  const chosen = shuffle(pool.map(w => [w, rank(w) + random() * 2.5]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]), random)
+  const choice = new Set(shuffle(chosen.map((_, i) => i), random).slice(0, Math.round(n / 3)))
+  return chosen.map((w, i) => ({ k: keyOf(w), options: choice.has(i) ? shuffle([w, ...wrongChoices(w, words, random)], random).map(keyOf) : null, a: null }))
+}
+
+/** `a` is the typed word, or the key of the chosen definition. */
+export function gradeVocab(item, word, terms) {
+  if (item.a === null || item.a === '') return { ok: false }
+  return item.options ? { ok: item.a === item.k } : gradeTyped({ answers: [plain(word), ...alsoRight(word)], confused: [] }, item.a, terms)
+}

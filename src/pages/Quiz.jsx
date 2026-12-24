@@ -60,7 +60,7 @@ function Run({ run, setRun, finish, quit }) {
       {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div></main>
 }
 
-function Ring({ pct }) {
+export function Ring({ pct }) {
   const r = 70, c = 2 * Math.PI * r, [p, set] = useState(0)
   useEffect(() => { const f = requestAnimationFrame(() => requestAnimationFrame(() => set(pct))); return () => cancelAnimationFrame(f) }, [pct])
   return <svg className="ring" viewBox="0 0 170 170" role="img" aria-label={`${pct}%`}><circle cx="85" cy="85" r={r} fill="none" stroke="var(--tint)" strokeWidth="16" /><circle cx="85" cy="85" r={r} fill="none" stroke="var(--act)" strokeWidth="16" strokeLinecap={pct ? 'round' : 'butt'} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)} transform="rotate(-90 85 85)" className="sweep" /><text x="85" y="98" textAnchor="middle" fontSize="38" fontWeight="800" fill="var(--ink)">{pct}%</text></svg>
