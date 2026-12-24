@@ -1,3 +1,4 @@
+import { elements, findable } from '../shared/elements.js'
 import * as cw from '../shared/crossword.js'
 import { calculate } from '../shared/calc.js'
 import { alsoRight, gradeVocab, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
@@ -26,7 +27,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 200)
+  assert.ok(Q.length >= 210)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -180,4 +181,19 @@ test('the logistic population always settles at the carrying capacity', () => {
     assert.ok(Math.abs(v.at(-1) - k) < 1, `${n} ${r} ${k} ends at ${v.at(-1)}`)
     assert.ok(v.every((x, i) => !i || (n <= k ? x >= v[i - 1] - 1e-9 && x <= k + 1e-9 : x <= v[i - 1] + 1e-9 && x >= k - 1e-9)), `${n} ${r} ${k} overshoots`)
   }
+})
+
+test('the periodic table has every element in the right place', () => {
+  const E = Object.fromEntries(elements.map(e => [e.symbol, e]))
+  assert.equal(elements.length, 118); assert.equal(Object.keys(E).length, 118)
+  for (const [s, z, period, group, valence, rings] of [['H', 1, 1, 1, 1, '1'], ['He', 2, 1, 18, 2, '2'], ['C', 6, 2, 14, 4, '2 4'], ['Ne', 10, 2, 18, 8, '2 8'], ['Al', 13, 3, 13, 3, '2 8 3'], ['Cl', 17, 3, 17, 7, '2 8 7'], ['Ca', 20, 4, 2, 2, '2 8 8 2'], ['Sc', 21, 4, 3, 3, '2 8 9 2'], ['Fe', 26, 4, 8, 3, '2 8 14 2'], ['Zn', 30, 4, 12, 3, '2 8 18 2'], ['Br', 35, 4, 17, 7, '2 8 18 7'], ['Ag', 47, 5, 11, 3, '2 8 18 18 1'], ['La', 57, 6, 3, 3, '2 8 18 18 9 2'], ['Lu', 71, 6, 3, 3, '2 8 18 32 9 2'], ['Hf', 72, 6, 4, 3, '2 8 18 32 10 2'], ['Pb', 82, 6, 14, 4, '2 8 18 32 18 4'], ['U', 92, 7, 3, 3, '2 8 18 32 21 9 2'], ['Og', 118, 7, 18, 8, '2 8 18 32 32 18 8']])
+    assert.deepEqual([E[s].z, E[s].period, E[s].group, E[s].valence, E[s].rings.join(' ')], [z, period, group, valence, rings], s)
+  const spots = new Set(elements.map(e => `${e.period},${e.group},${e.below}`)); assert.equal(spots.size, 118)
+  for (const e of elements) {
+    assert.equal(e.rings.reduce((a, b) => a + b), e.z, e.name)
+    if (e.symbol !== 'Pd') assert.equal(e.rings.length, e.period, e.name)
+    if (e.main) assert.equal(e.rings.at(-1), e.valence, e.name)
+    assert.ok(e.mass.startsWith('[') || (+e.mass >= e.z && +e.mass < e.z * 2.8), e.name)
+  }
+  assert.equal(new Set(findable.map(e => `${e.period},${e.valence}`)).size, findable.length)
 })

@@ -4,6 +4,7 @@ import { useStore } from '../store.jsx'
 import Activity, { MatchRound } from '../parts/Activity.jsx'
 import { Climate, Lines } from '../parts/Chart.jsx'
 import { Rich, Table } from '../parts/Text.jsx'
+import Elements from '../parts/Elements.jsx'
 import scope from '../parts/scope.js'
 import { shuffle } from '../../shared/quiz.js'
 
@@ -19,6 +20,7 @@ function Block({ b }) {
     case 'table': return <Table rows={b.rows} />
     case 'climate': return <Climate {...b} />
     case 'line': return <Lines {...b} />
+    case 'elements': return <Elements />
     case 'scope': return <figure className="scope" dangerouslySetInnerHTML={{ __html: scope }} />
   }
 }

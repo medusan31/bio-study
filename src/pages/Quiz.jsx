@@ -3,10 +3,14 @@ import { grade } from '../../shared/grade.js'
 import { message, pickQuiz, retryItem, skillStats } from '../../shared/quiz.js'
 import { chapters, lessonHash, question, questions, skill, skills, terms } from '../data.js'
 import { local, useStore } from '../store.jsx'
+import { TableButton } from '../parts/Elements.jsx'
 import { Ask, Explained, Similar } from '../parts/Question.jsx'
 
 const DRAFT = 'biology-quiz'
 const readDraft = who => { const d = local.get(DRAFT, null); return d && d.who === who && Array.isArray(d.items) && d.items.length && d.items.every(i => question[i.id]) ? d : null }
+
+// The periodic table is offered on questions about atoms, elements and bonds.
+const usesTable = id => ['atoms', 'rings', 'bonds'].includes(question[id].skill) || id === 'carbon-1'
 
 export function useWeak() {
   const { state } = useStore()
@@ -58,7 +62,7 @@ function Run({ run, setRun, finish, quit }) {
     {isChecked ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} />{!ok && <Similar key={item.id} q={q} used={items.map(i => i.id)} link />}</> : <Ask item={item} onChange={set} onEnter={instant ? check : last ? end : () => go(at + 1)} />}
     {ask === 'end' && <div className="notice" role="alert"><p>{blank} question{blank === 1 ? ' has' : 's have'} no answer. {blank === 1 ? 'It counts' : 'They count'} as wrong in your score.</p><div className="btns"><button className="btn" onClick={() => go(items.findIndex(i => i.a === null))}>Go to the first one</button><button className="btn alt" onClick={() => finish(items)}>Finish anyway</button></div></div>}
     <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Previous</button>}
-      {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div></main>
+      {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div>{usesTable(item.id) && <TableButton key={item.id} about={q.q} />}</main>
 }
 
 export function Ring({ pct }) {
@@ -77,5 +81,6 @@ export function Review({ t }) {
     {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
     <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button></div></div>
     {items.map((it, n) => (all === 'all' || !it.ok) && <article className="q" key={it.id}><p className="meta">Question {n + 1}. {skill[question[it.id].skill].name}</p><p className={'verdict ' + (it.ok ? 'good' : 'bad')}>{it.ok ? 'Correct' : it.a === null ? 'No answer' : 'Not quite'}</p><Explained item={it} ok={it.ok} as="h3" /><div className="btns"><Similar q={question[it.id]} used={used} link={it.ok} />{!it.ok && <a className="btn alt" href={'#' + lessonHash(skill[question[it.id].skill].lesson)}>Read this in the study guide</a>}</div></article>)}
+    {items.some(i => usesTable(i.id)) && <TableButton />}
   </main>
 }

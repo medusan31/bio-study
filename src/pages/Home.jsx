@@ -13,7 +13,7 @@ export default function Home() {
   return <main><section className="hero"><Cells /><div className="w"><h1>Practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides and simulators for Chapters 2 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div></div></section>
     <div className="w">{weak.length > 0 && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul><a className="btn" href="#quiz-weak">Practice these</a></section>}
       <ChapterList state={state} title="Chapters" note="The study guides are interactive versions of the ones on Canvas, except for Chapter 2." />
-      <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
+      <section><h2 className="band">Simulators</h2><div className="rows four">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
 }
 
 function ChapterList({ state, title, note }) {

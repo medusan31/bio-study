@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react'
 import { Lines } from '../parts/Chart.jsx'
+import Elements from '../parts/Elements.jsx'
 
 const Slider = ({ label, value, show, ...p }) => <label className="slide"><span>{label}<b>{show ?? value}</b></span><input type="range" value={value} {...p} onChange={e => p.onChange(+e.target.value)} /></label>
 const Ask = ({ q, children }) => <details><summary>{q}</summary><p>{children}</p></details>
@@ -9,6 +10,7 @@ export const SIMS = [
   ['sim-population', 'Population growth', 'Change the growth rate, the limits and the disasters.'],
   ['sim-pyramid', 'Energy pyramid', 'Follow energy up a food chain and practice the math.'],
   ['sim-microscope', 'Virtual microscope', 'Find, focus and center onion cells from 4× to 40×.'],
+  ['sim-elements', 'Periodic table', 'See the rings and valence electrons of any element.'],
 ]
 
 export function growth({ n, r, k, event }, gens = 50, at = 25) {
@@ -134,6 +136,11 @@ export function Microscope() {
   </main>
 }
 
+export function PeriodicTable() {
+  return <main className="w"><h1>Periodic table</h1><p className="lead">Choose an element. Its row gives its rings, and the Roman numeral above it gives its valence electrons.</p><Elements />
+    <p><a className="btn alt" href="#chapter-2-1">Read about it in the study guide</a></p></main>
+}
+
 export default function Sims() {
-  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
+  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows four">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
 }
