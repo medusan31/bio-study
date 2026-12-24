@@ -118,7 +118,6 @@ function Puzzle({ p }) {
     <div className="board" style={{ '--ratio': p.w / p.h, '--rows': p.h, '--cols': p.w }}><div className="play">{!touch && clue}
       <div className={'grid' + (paused ? ' hush' : '')} ref={board} tabIndex="0" role="application" aria-label="Crossword grid" aria-describedby="square" onKeyDown={key}>
         <svg viewBox={`-1.5 -1.5 ${p.w * SIZE + 3} ${p.h * SIZE + 3}`} aria-hidden="true" onClick={e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) act(x => cw.pick(b, x, k)); sit() }}>
-          <rect className="void" x="-1.5" y="-1.5" width={p.w * SIZE + 3} height={p.h * SIZE + 3} />
           {b.list.map(c => { const x = c.x * SIZE, y = c.y * SIZE, m = g.marks[c.k]
             return <g key={c.k} data-k={c.k} data-l={g.fill[c.k] || ''} className={`sq${g.at.k === c.k ? ' here' : now.keys.includes(c.k) ? ' in' : ''}${m ? ' ' + m : ''}${g.pencil[c.k] ? ' pencil' : ''}`}><rect x={x} y={y} width={SIZE} height={SIZE} />
               {m === 'shown' && <path className="corner" d={`M${x + SIZE} ${y}v11l-11 -11z`} />}{c.n && <text className="num-x" x={x + 2.5} y={y + 10.5}>{c.n}</text>}
