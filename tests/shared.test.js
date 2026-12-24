@@ -1,3 +1,4 @@
+import * as cw from '../shared/crossword.js'
 import { calculate } from '../shared/calc.js'
 import { alsoRight, gradeVocab, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
 import test from 'node:test'
@@ -113,4 +114,43 @@ test('crosswords are laid out correctly', () => {
     while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const k of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(String)) if (at[k] && !done.has(k)) { done.add(k); todo.push(k) } }
     assert.equal(done.size, Object.keys(at).length, p.title)
   }
+})
+
+// Two words that cross at A:  C A T   (across)
+//                               C
+//                               I     (down: ACID)
+//                               D
+const tiny = () => cw.build({ w: 3, h: 4, entries: [{ n: 1, dir: 'across', x: 0, y: 0, k: 'cat' }, { n: 2, dir: 'down', x: 1, y: 0, k: 'acid' }] }, { cat: { term: 'Cat' }, acid: { term: 'Acid' } })
+const typing = (b, g, text) => [...text].reduce((x, c) => cw.type(b, x, c), g)
+
+test('typing in a crossword moves the way people expect', () => {
+  const b = tiny(); let g = cw.start(b)
+  g = cw.type(b, g, 'C'); assert.equal(g.at.k, '1,0')
+  g = cw.pick(b, g, '1,0'); assert.equal(g.at.dir, 'down', 'picking the same square turns')
+  g = typing(b, g, 'ACID'); assert.deepEqual(g.at, { k: '2,0', dir: 'across' }, 'a finished word goes to the next clue with a blank')
+  assert.deepEqual(g.marks, {}, 'nothing says right or wrong'); assert.equal(g.done, false)
+  g = cw.type(b, g, 'T'); assert.equal(g.done, true); assert.equal(g.helped, false)
+  // Letters already there are skipped, then the cursor returns to the first blank.
+  g = cw.pick(b, cw.start(b), '1,0'); g = cw.type(b, g, 'A'); g = cw.pick(b, g, '0,0'); g = cw.type(b, g, 'C'); assert.equal(g.at.k, '2,0')
+  g = cw.pick(b, { ...cw.start(b), skip: false }, '1,0'); g = cw.type(b, g, 'A'); g = cw.pick(b, g, '0,0'); g = typing(b, g, 'CAT'); assert.deepEqual(g.fill, { '0,0': 'C', '1,0': 'A', '2,0': 'T' }, 'with skipping off, the whole word can be typed')
+  g = cw.pick(b, cw.start(b), '2,0'); g = cw.type(b, g, 'T'); assert.equal(g.at.k, '0,0')
+})
+
+test('crossword arrows turn first, then move', () => {
+  const b = tiny(); let g = cw.pick(b, cw.start(b), '1,0')
+  g = cw.arrow(b, g, 0, 1); assert.deepEqual(g.at, { k: '1,0', dir: 'down' })
+  g = cw.arrow(b, g, 0, 1); assert.deepEqual(g.at, { k: '1,1', dir: 'down' })
+  assert.deepEqual(cw.arrow(b, g, 1, 0).at, g.at, 'nothing to the right')
+  g = cw.nextClue(b, g, 1); assert.deepEqual(g.at, { k: '0,0', dir: 'across' }); g = cw.nextClue(b, g, -1); assert.equal(g.at.dir, 'down')
+})
+
+test('crossword backspace, check, reveal and instant check', () => {
+  const b = tiny(); let g = typing(b, cw.start(b), 'CX')
+  g = cw.erase(b, g); assert.equal(g.at.k, '1,0'); assert.deepEqual(g.fill, { '0,0': 'C' })
+  g = cw.check(b, cw.type(b, g, 'X'), Object.keys(b.cells)); assert.deepEqual(g.marks, { '0,0': 'right', '1,0': 'wrong' })
+  g = cw.type(b, cw.pick(b, g, '0,0'), 'Z'); assert.equal(g.fill['0,0'], 'C', 'a checked letter is locked')
+  g = cw.reveal(b, g, ['1,0']); assert.equal(g.fill['1,0'], 'A'); assert.equal(g.marks['1,0'], 'shown'); assert.equal(g.helped, true)
+  g = cw.type(b, cw.setInstant(b, cw.start(b), true), 'Q'); assert.equal(g.marks['0,0'], 'wrong')
+  g = cw.setInstant(b, g, false); g = cw.type(b, cw.pick(b, g, '0,0'), 'W'); assert.equal(g.marks['0,0'], undefined)
+  assert.equal(cw.reveal(b, cw.start(b), Object.keys(b.cells)).done, true)
 })

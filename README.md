@@ -1,8 +1,8 @@
 # Biology practice
 
-A free biology study website for Chapters 2 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab and try simulators. When they sign in with Microsoft, their progress follows them to any device and their teacher can see how they're doing.
+A free biology study website for Chapters 2 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab, solve crosswords and try simulators. It works without an account. Microsoft sign-in is built but turned off. Once it's on, progress follows students to any device and their teacher can see how they're doing.
 
-**Site address, once GitHub Pages is on:** https://medusan31.github.io/bio-study/
+**Open the site:** https://medusan31.github.io/bio-study/
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
@@ -19,13 +19,25 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Study guides:** one for each chapter and one for the microscope, with 119 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.
-- **Crosswords:** two finals reviews and one for each chapter, with hints, an optional word bank and a print button.
+- **Crosswords:** two finals reviews and one for each chapter. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil and a timer. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Simulators:** population growth, ecological pyramids with a unit conversion table, and a microscope with 4×, 10× and 40× objectives.
 - **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
-The site also works without signing in. Progress then stays in that browser.
+Without sign-in, progress stays in the browser the student uses. The Students page needs sign-in, so it isn't available yet.
+
+### Crossword controls
+
+| Key | What it does |
+| --- | --- |
+| Letters | Fill the square and move on, skipping filled squares. Skipping can be turned off under **More**. |
+| Arrow keys | Turn to face that direction, then move |
+| Space | Switch between across and down |
+| Tab or Enter | Next clue. Add Shift for the previous one. |
+| Backspace | Erase, or step back if the square is empty |
+| Home, End | First or last square of the word |
+| Esc | Leave the grid |
 
 ## How it works
 
@@ -34,21 +46,23 @@ The site is built with React and Vite and hosted on GitHub Pages. There is no se
 | Where | What it holds |
 | --- | --- |
 | `src/data/` | Questions, study guides, vocab and skills |
-| `src/pages/` | Home, quiz, study guides, simulators, account and teacher pages |
+| `src/pages/` | Home, quiz, vocab quiz, crosswords, study guides, simulators, account and teacher pages |
 | `src/parts/` | Pieces the pages share, such as questions, activities and charts |
 | `src/store.jsx` | Keeps track of progress and decides where to save it |
 | `src/cloud.js` | Everything that talks to Firebase |
 | `src/firebase-config.js` | Firebase settings and the school's Microsoft tenant |
 | `src/site.css` | Colors and layout |
-| `shared/` | Grading, picking questions, finding weak spots, vocab quizzes and the calculator |
+| `shared/` | Grading, picking questions, finding weak spots, vocab quizzes, how crosswords behave and the calculator |
 | `scripts/` | Lays out the crosswords |
-| `tests/` | Automatic checks for grading, question picking and content |
+| `tests/` | Automatic checks for grading, question picking, crosswords, the calculator and content |
 | `firestore.rules` | Who can see and change saved work |
 | `.github/workflows/pages.yml` | Tests, builds and publishes the site |
 
 ## Set it up
 
 ### 1. Put the site online
+
+This is already done for this repository. These steps are for a new copy.
 
 1. In this repository, open **Settings > Pages**.
 2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
@@ -82,7 +96,7 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 ```sh
 npm install
 npm run dev      # open the site on your computer
-npm test         # check grading, question picking and content
+npm test         # run the automatic checks
 npm run build    # make the finished site in dist/
 ```
 

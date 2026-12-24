@@ -1,27 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as cw from '../../shared/crossword.js'
 import { letters, plain } from '../../shared/vocab.js'
 import { crosswords, word } from '../data.js'
 import { local, useStore } from '../store.jsx'
 
-const SAVED = 'biology-crosswords', NEW = { fill: {}, hints: 0, done: false }
+const SAVED = 'biology-crosswords', SIZE = 36
 const readAll = who => { const s = local.get(SAVED, null); return s?.who === who ? s.puzzles : {} }
 const name = p => p.id.startsWith('finals') ? p.title : `Chapter ${p.id}: ${p.title}`
 const sizes = w => `(${plain(w).split(/[ -]/).map(x => x.length).join(', ')})`
-
-/** Every square with its letter, its number and the words that cross it. */
-function build(p) {
-  const cells = {}, entries = p.entries.map((e, i) => {
-    const text = letters(word[e.k]), keys = [...text].map((_, j) => e.dir === 'down' ? `${e.x},${e.y + j}` : `${e.x + j},${e.y}`)
-    keys.forEach((k, j) => { cells[k] ||= { k, x: +k.split(',')[0], y: +k.split(',')[1], c: text[j] }; cells[k][e.dir] = i })
-    cells[keys[0]].n = e.n
-    return { ...e, i, keys, w: word[e.k] }
-  })
-  return { cells, entries, list: Object.values(cells).sort((a, b) => a.y - b.y || a.x - b.x) }
-}
+const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export default function Crosswords() {
   const { state } = useStore(), saved = readAll(state.user?.uid || '')
-  return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here by typing in the squares, or print them. Leave out spaces and hyphens.</p>
+  return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here or print them. Leave out spaces and hyphens.</p>
     <div className="rows">{crosswords.map(p => { const s = saved[p.id], started = s && Object.keys(s.fill).length > 0
       return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{p.id.startsWith('finals') && ' from the finals list'}{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
 }
@@ -31,65 +22,114 @@ export function Crossword({ id }) {
   return p ? <Puzzle p={p} /> : <main className="w narrow"><h1>That crossword isn't here</h1><a className="btn" href="#crosswords">See all crosswords</a></main>
 }
 
+function useTouch() {
+  const [touch, set] = useState(() => matchMedia('(pointer: coarse)').matches)
+  useEffect(() => { const m = matchMedia('(pointer: coarse)'), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  return touch
+}
+
+function Menu({ label, children }) {
+  const [open, setOpen] = useState(false), box = useRef(), button = useRef()
+  useEffect(() => {
+    if (!open) return
+    const away = e => !box.current.contains(e.target) && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+  return <div className="menu" ref={box} onKeyDown={e => { if (e.key === 'Escape' && open) { setOpen(false); button.current.focus() } }}><button ref={button} aria-expanded={open} onClick={() => setOpen(!open)}>{label} <span aria-hidden="true">▾</span></button>
+    {open && <div className="drop" onClick={e => e.target.closest('button') && setOpen(false)}>{children}</div>}</div>
+}
+
+function Popup({ title, children, close }) {
+  const box = useRef()
+  useEffect(() => { const d = box.current; d.showModal(); return () => d.close() }, [])
+  return <dialog ref={box} className="popup" aria-label={title} onCancel={e => { e.preventDefault(); close() }}><h2>{title}</h2>{children}</dialog>
+}
+
 function Puzzle({ p }) {
-  const { state } = useStore(), who = state.user?.uid || '', { cells, entries, list } = useMemo(() => build(p), [p])
-  const [game, setGame] = useState(() => readAll(who)[p.id] || NEW), [at, setAt] = useState({ k: entries[0].keys[0], dir: entries[0].dir }), [wrong, setWrong] = useState([]), [bank, setBank] = useState(false), [note, setNote] = useState(''), [sure, setSure] = useState(false)
-  const boxes = useRef({}), move = useRef(false), { fill, hints, done } = game
-  useEffect(() => { local.set(SAVED, { who, puzzles: { ...readAll(who), [p.id]: game } }) }, [game, who, p.id])
-  useEffect(() => { if (move.current) { move.current = false; boxes.current[at.k]?.focus({ preventScroll: true }) } }, [at])
+  const { state } = useStore(), who = state.user?.uid || '', b = useMemo(() => cw.build(p, word), [p]), touch = useTouch()
+  const [g, setGame] = useState(() => { const s = readAll(who)[p.id], g = { ...cw.start(b), ...s, skip: local.get('biology-skip', true) }; return b.cells[g.at.k] ? g : cw.start(b) })
+  const [popup, setPopup] = useState(''), [paused, setPaused] = useState(false), [bank, setBank] = useState(false), [timer, setTimer] = useState(() => local.get('biology-timer', true))
+  const board = useRef(), lists = useRef({}), latest = useRef(g), now = cw.entryAt(b, g), cross = b.entries[b.cells[g.at.k][g.at.dir === 'down' ? 'across' : 'down']]
+  const all = b.list.map(c => c.k), sit = () => board.current?.focus({ preventScroll: true })
 
-  const entry = entries[cells[at.k][at.dir]], right = k => fill[k] === cells[k].c, solved = e => e.keys.every(right)
-  const go = (k, dir = at.dir) => { move.current = true; setAt({ k, dir: cells[k][dir] === undefined ? dir === 'down' ? 'across' : 'down' : dir }) }
-  const open = e => go(e.keys.find(k => !fill[k]) || e.keys[0], e.dir)
-  const turn = () => go(at.k, at.dir === 'down' ? 'across' : 'down')
-  const step = by => open(entries[(entry.i + by + entries.length) % entries.length])
-  const change = (next, more = {}) => {
-    const all = list.every(c => next[c.k] === c.c), full = list.every(c => next[c.k])
-    setGame({ ...game, ...more, fill: next, done: all })
-    setNote(all ? '' : full ? 'Every square is full, but something is wrong. Check your letters to find it.' : '')
-  }
-  const type = c => {
-    if (done) return
-    setWrong(wrong.filter(k => k !== at.k)); change({ ...fill, [at.k]: c })
-    const i = entry.keys.indexOf(at.k)
-    if (i < entry.keys.length - 1) go(entry.keys[i + 1])
-  }
+  useEffect(() => { local.set(SAVED, { who, puzzles: { ...readAll(who), [p.id]: g } }) }, [g, who, p.id])
+  // Wait for the page to take focus first, then move it to the grid.
+  useEffect(() => { const t = setTimeout(sit); return () => clearTimeout(t) }, [])
+  useEffect(() => {
+    if (g.done || paused) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible') act(x => x.done ? x : { ...x, time: x.time + 1 }, true) }, 1000)
+    return () => clearInterval(t)
+  }, [g.done, paused]) // eslint-disable-line
+  // Keep the current clue in sight without moving the page.
+  useEffect(() => {
+    for (const e of [cross, now]) { const box = e && lists.current[e.dir], li = box?.querySelector(`[data-i="${e.i}"]`); if (li && box.scrollHeight > box.clientHeight) box.scrollTo({ top: li.offsetTop - box.offsetTop - 8 }) }
+  }, [now.i, cross?.i]) // eslint-disable-line
+
+  // On a phone, keep the current square between the top of the screen and the keys.
+  useEffect(() => { if (touch) document.querySelector('.cross-top')?.scrollIntoView() }, [touch])
+  useEffect(() => {
+    const keys = touch && document.querySelector('.kb')
+    if (!keys) return
+    const sq = board.current.querySelector('.here').getBoundingClientRect(), low = keys.getBoundingClientRect().top - 30
+    if (sq.bottom > low) scrollBy({ top: sq.bottom - low, behavior: 'smooth' })
+    else if (sq.top < 12) scrollBy({ top: sq.top - 40, behavior: 'smooth' })
+  }, [g.at, touch])
+
+  const act = useCallback((fn, quiet) => {
+    const before = latest.current, after = fn(before)
+    latest.current = after; setGame(after)
+    if (quiet) return
+    if (after.done && !before.done) setPopup('done')
+    else if (!after.done && after.fill !== before.fill && cw.isFull(b, after) && !cw.isFull(b, before)) setPopup('almost')
+  }, [b])
+
   const key = e => {
-    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], c = cells[at.k]
-    if (arrow) { e.preventDefault(); const k = `${c.x + arrow[0]},${c.y + arrow[1]}`; if (cells[k]) go(k, arrow[0] ? 'across' : 'down') }
-    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); turn() }
-    else if (e.key === 'Backspace' && !done) {
-      e.preventDefault()
-      const i = entry.keys.indexOf(at.k), k = fill[at.k] || !i ? at.k : entry.keys[i - 1], { [k]: _, ...rest } = fill
-      setWrong(wrong.filter(x => x !== k)); change(rest); go(k)
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const moves = {
+      ArrowLeft: x => cw.arrow(b, x, -1, 0), ArrowRight: x => cw.arrow(b, x, 1, 0), ArrowUp: x => cw.arrow(b, x, 0, -1), ArrowDown: x => cw.arrow(b, x, 0, 1),
+      Tab: x => cw.nextClue(b, x, e.shiftKey ? -1 : 1), Enter: x => cw.nextClue(b, x, e.shiftKey ? -1 : 1), ' ': x => cw.toggle(b, x),
+      Backspace: x => cw.erase(b, x), Delete: x => cw.erase(b, x, false), Home: x => cw.edge(b, x, false), End: x => cw.edge(b, x, true),
     }
+    const move = moves[e.key] || (/^[a-z]$/i.test(e.key) && (x => cw.type(b, x, e.key.toUpperCase())))
+    if (e.key === 'Escape') { e.preventDefault(); document.querySelector('.tools-x button')?.focus() }
+    else if (move) { e.preventDefault(); act(move) }
   }
-  const check = () => {
-    const bad = list.filter(c => fill[c.k] && !right(c.k)).map(c => c.k), any = Object.keys(fill).length
-    setWrong(bad); setNote(!any ? 'Fill in some letters first.' : bad.length ? `${bad.length} letter${bad.length === 1 ? ' is' : 's are'} wrong.` : 'No mistakes so far.')
-  }
-  const hint = () => {
-    const k = !right(at.k) ? at.k : entry.keys.find(k => !right(k)) || list.find(c => !right(c.k))?.k
-    if (!k) return
-    setWrong(wrong.filter(x => x !== k)); change({ ...fill, [k]: cells[k].c }, { hints: hints + 1 }); go(k)
-  }
-  const restart = () => { setGame(NEW); setWrong([]); setNote(''); setSure(false) }
-  const clues = dir => <section><h2>{dir === 'down' ? 'Down' : 'Across'}</h2><ol className="ord clues">{entries.filter(e => e.dir === dir).map(e => <li key={e.i} className={entry === e ? 'now' : ''}><button aria-current={entry === e ? 'true' : undefined} onClick={() => open(e)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)}{solved(e) && <em> Solved</em>}</span></button></li>)}</ol></section>
+  const help = (label, fn) => <button onClick={() => { act(fn); sit() }}>{label}</button>
+  const go = i => { act(x => cw.openClue(b, x, i)); sit() }
+  const typed = new Set(b.entries.map(e => e.keys.map(k => g.fill[k] || '_').join('')))
+  const pause = on => { setPaused(on); if (!on) sit() }
 
-  return <main className="w cross"><p className="noprint"><a href="#crosswords">All crosswords</a></p><h1>{name(p)}</h1><p className="noprint">Pick a square or a clue, then type. Pick the same square again to switch between across and down.</p>
-    {done && <div className="ch ok noprint" role="status"><b>You finished it{hints ? ` with ${hints} hint${hints === 1 ? '' : 's'}` : ' without any hints'}.</b></div>}
-    <div className="board"><div>
-      <div className="clue noprint"><button aria-label="Previous clue" onClick={() => step(-1)}>‹</button><p aria-live="polite"><b>{entry.n} {entry.dir}</b> {entry.w.def} {sizes(entry.w)}</p><button aria-label="Next clue" onClick={() => step(1)}>›</button></div>
-      <div className="scroll"><div className="grid" role="group" aria-label="Crossword grid" style={{ '--cols': p.w, '--rows': p.h }}>{list.map(c => {
-        const e = entries[c[at.k === c.k ? at.dir : c.across !== undefined ? 'across' : 'down']]
-        return <label key={c.k} style={{ gridColumn: c.x + 1, gridRow: c.y + 1 }} className={(at.k === c.k ? 'here' : entry.keys.includes(c.k) ? 'in' : '') + (wrong.includes(c.k) ? ' wrong' : '')}>{c.n && <i aria-hidden="true">{c.n}</i>}
-          {/* onInput also hears a letter typed over the same letter, which onChange skips. */}
-          <input ref={el => { boxes.current[c.k] = el }} value={fill[c.k] || ''} readOnly={done} tabIndex={at.k === c.k ? 0 : -1} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck="false" inputMode="text"
-            aria-label={`${e.n} ${e.dir}, letter ${e.keys.indexOf(c.k) + 1} of ${e.keys.length}`} aria-invalid={wrong.includes(c.k) || undefined}
-            onFocus={ev => ev.target.select()} onClick={() => at.k === c.k ? turn() : go(c.k)} onKeyDown={key} onChange={() => {}} onInput={ev => { const l = (ev.nativeEvent.data || ev.target.value).replace(/[^a-z]/gi, '').slice(-1).toUpperCase(); if (l) type(l) }} /></label> })}</div></div>
-      <p className="finding noprint" role="status">{note}</p>
-      <div className="btns noprint">{!done && <><button className="btn" onClick={check}>Check letters</button><button className="btn alt" onClick={hint}>Give me a letter</button></>}<button className="btn alt" aria-pressed={bank} onClick={() => setBank(!bank)}>{bank ? 'Hide word bank' : 'Show word bank'}</button><button className="btn alt" onClick={() => print()}>Print</button>{Object.keys(fill).length > 0 && <button className="btn alt" onClick={() => setSure(true)}>Start over</button>}</div>
-      {sure && <div className="notice noprint"><p>Erase every letter in this crossword?</p><div className="btns"><button className="btn danger" onClick={restart}>Erase it</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></div>}
-      {bank && <section className="bank"><h2>Word bank</h2><p>{[...entries].sort((a, b) => plain(a.w).localeCompare(plain(b.w))).map(e => <span key={e.i} className={solved(e) ? 'used' : ''}>{plain(e.w)}</span>)}</p></section>}</div>
-      <div className="lists">{clues('across')}{clues('down')}</div></div></main>
+  const clue = <div className="clue noprint"><button aria-label="Previous clue" onClick={() => { act(x => cw.nextClue(b, x, -1)); sit() }}>‹</button>
+    <button className="say" aria-label="Switch between across and down" onClick={() => { act(x => cw.toggle(b, x)); sit() }}><b>{now.n}{now.dir === 'down' ? 'D' : 'A'}</b><span>{now.w.def} {sizes(now.w)}</span></button>
+    <button aria-label="Next clue" onClick={() => { act(x => cw.nextClue(b, x, 1)); sit() }}>›</button></div>
+  const clues = dir => <section><h2>{dir === 'down' ? 'Down' : 'Across'}</h2><ol className="ord clues" ref={el => { lists.current[dir] = el }}>{b.entries.filter(e => e.dir === dir).map(e =>
+    <li key={e.i} data-i={e.i} className={(now === e ? 'now' : cross === e ? 'also' : '') + (e.keys.every(k => g.fill[k]) ? ' full' : '')}><button aria-current={now === e ? 'true' : undefined} onClick={() => go(e.i)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)}</span></button></li>)}</ol></section>
+  const mark = { right: ', checked and right', wrong: ', wrong', shown: ', revealed' }
+
+  return <main className={'w cross' + (touch ? ' touch' : '')}><div className="cross-top"><a className="noprint" href="#crosswords">All crosswords</a><h1>{name(p)}</h1></div>
+    <div className="tools-x noprint">{timer && <button className="time" disabled={g.done} aria-label={`Pause. Time ${clock(g.time)}`} onClick={() => pause(true)}>{clock(g.time)}{!g.done && <i aria-hidden="true" />}</button>}
+      <Menu label="Help"><h3>Check</h3>{help('Square', x => cw.check(b, x, [x.at.k]))}{help('Word', x => cw.check(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.check(b, x, all))}
+        <h3>Reveal</h3>{help('Square', x => cw.reveal(b, x, [x.at.k]))}{help('Word', x => cw.reveal(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.reveal(b, x, all))}
+        <h3>Clear</h3>{help('Word', x => x.done ? x : cw.clear(x, cw.entryAt(b, x).keys))}<button onClick={() => setPopup('restart')}>Puzzle and timer</button></Menu>
+      <button aria-pressed={g.pencilOn} className={g.pencilOn ? 'on' : ''} onClick={() => { act(x => ({ ...x, pencilOn: !x.pencilOn })); sit() }}>Pencil</button>
+      <Menu label="More"><button onClick={() => setBank(!bank)}>{bank ? 'Hide word bank' : 'Show word bank'}</button><button onClick={() => setTimeout(() => print())}>Print</button><button onClick={() => { setTimer(!timer); local.set('biology-timer', !timer) }}>{timer ? 'Hide timer' : 'Show timer'}</button><button aria-pressed={g.skip} onClick={() => { local.set('biology-skip', !g.skip); act(x => ({ ...x, skip: !x.skip })); sit() }}>Skip filled squares: {g.skip ? 'on' : 'off'}</button></Menu>
+      <label className="switch-x"><input type="checkbox" role="switch" checked={g.instant} onChange={e => { const on = e.target.checked; act(x => cw.setInstant(b, x, on)); sit() }} />Instant check</label></div>
+    <div className="board" style={{ '--ratio': p.w / p.h, '--rows': p.h, '--cols': p.w }}><div className="play">{!touch && clue}
+      <div className={'grid' + (paused ? ' hush' : '')} ref={board} tabIndex="0" role="application" aria-label="Crossword grid" aria-describedby="square" onKeyDown={key}>
+        <svg viewBox={`-1.5 -1.5 ${p.w * SIZE + 3} ${p.h * SIZE + 3}`} aria-hidden="true" onClick={e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) act(x => cw.pick(b, x, k)); sit() }}>
+          <rect className="void" x="-1.5" y="-1.5" width={p.w * SIZE + 3} height={p.h * SIZE + 3} />
+          {b.list.map(c => { const x = c.x * SIZE, y = c.y * SIZE, m = g.marks[c.k]
+            return <g key={c.k} data-k={c.k} data-l={g.fill[c.k] || ''} className={`sq${g.at.k === c.k ? ' here' : now.keys.includes(c.k) ? ' in' : ''}${m ? ' ' + m : ''}${g.pencil[c.k] ? ' pencil' : ''}`}><rect x={x} y={y} width={SIZE} height={SIZE} />
+              {m === 'shown' && <path className="corner" d={`M${x + SIZE} ${y}v11l-11 -11z`} />}{c.n && <text className="num-x" x={x + 2.5} y={y + 10.5}>{c.n}</text>}
+              <text className="let" x={x + SIZE / 2} y={y + 30.5}>{g.fill[c.k]}</text>{m === 'wrong' && <path className="slash" d={`M${x + 1} ${y + SIZE - 1}L${x + SIZE - 1} ${y + 1}`} />}</g> })}</svg></div>
+      <p id="square" className="sr" aria-live="polite">{`${now.n} ${now.dir}, letter ${now.keys.indexOf(g.at.k) + 1} of ${now.keys.length}, ${g.fill[g.at.k] || 'blank'}${mark[g.marks[g.at.k]] || ''}. ${now.w.def}`}</p>
+      {!touch && <p className="hint noprint">Tab goes to the next clue. Space or an arrow key changes direction. Esc leaves the grid.</p>}
+      {bank && <section className="bank"><h2>Word bank</h2><p>{[...b.entries].sort((x, y) => plain(x.w).localeCompare(plain(y.w))).map(e => <span key={e.i} className={typed.has(letters(e.w)) ? 'used' : ''}>{plain(e.w)}</span>)}</p></section>}</div>
+      <div className="lists">{clues('across')}{clues('down')}</div></div>
+    {touch && <div className="kb noprint">{clue}{!g.done && ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => <div className="kb-row" key={r}>{[...r].map(c => <button key={c} onClick={() => act(x => cw.type(b, x, c))}>{c}</button>)}{i === 2 && <button className="big" aria-label="Delete" onClick={() => act(x => cw.erase(b, x))}>⌫</button>}</div>)}</div>}
+    {popup === 'done' && <Popup title="You solved it!" close={() => setPopup('')}><p>{timer ? `Your time was ${clock(g.time)}` : 'Every square is right'}{g.helped ? '.' : ', with no checks or reveals.'}</p><div className="btns"><button className="btn" onClick={() => setPopup('')}>See the puzzle</button><a className="btn alt" href="#crosswords">More crosswords</a></div></Popup>}
+    {popup === 'almost' && <Popup title="Almost there" close={() => { setPopup(''); sit() }}><p>The puzzle is full, but at least one square is wrong.</p><div className="btns"><button className="btn" onClick={() => { setPopup(''); sit() }}>Keep trying</button></div></Popup>}
+    {popup === 'restart' && <Popup title="Clear the whole puzzle?" close={() => setPopup('')}><p>This erases every letter and restarts the timer.</p><div className="btns"><button className="btn danger" onClick={() => { act(x => ({ ...cw.start(b), instant: x.instant, skip: x.skip })); setPopup(''); sit() }}>Clear it</button><button className="btn alt" onClick={() => setPopup('')}>Keep it</button></div></Popup>}
+    {paused && <Popup title="Paused" close={() => pause(false)}><p>Your time so far is {clock(g.time)}.</p><div className="btns"><button className="btn" onClick={() => pause(false)}>Continue</button></div></Popup>}</main>
 }
