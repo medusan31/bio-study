@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Only people signed in with Microsoft count.
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'microsoft.com';
+    }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    // A teacher is someone whose ID was added to "teachers" by hand in the Firebase console.
+    function teacher() { return signedIn() && exists(/databases/$(db)/documents/teachers/$(request.auth.uid)); }
+
+    match /teachers/{uid} {
+      allow get: if me(uid);
+    }
+
+    match /users/{uid} {
+      allow read: if me(uid) || teacher();
+      allow delete: if me(uid) || teacher();
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'updated', 'attempts', 'guide', 'vocab'])
+        // Students can't save work under someone else's name.
+        && request.resource.data.name == request.auth.token.get('name', '')
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.updated is timestamp
+        && request.resource.data.get('attempts', []) is list
+        && request.resource.data.get('guide', {}) is map
+        && request.resource.data.get('vocab', {}) is map;
+
+      match /quizzes/{id} {
+        allow read, delete: if me(uid) || teacher();
+        allow create: if me(uid)
+          && request.resource.data.keys().hasOnly(['t', 'items'])
+          && request.resource.data.t is int
+          && id == string(request.resource.data.t)
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 200;
+      }
+    }
+  }
+}

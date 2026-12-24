@@ -1,0 +1,80 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { grade } from '../../shared/grade.js'
+import { message, pickQuiz, skillStats } from '../../shared/quiz.js'
+import { chapters, lessonHash, question, questions, skill, skills, terms } from '../data.js'
+import { local, useStore } from '../store.jsx'
+import { Ask, Explained, Similar } from '../parts/Question.jsx'
+
+const DRAFT = 'biology-quiz'
+const readDraft = who => { const d = local.get(DRAFT, null); return d && d.who === who && Array.isArray(d.items) && d.items.length && d.items.every(i => question[i.id]) ? d : null }
+
+export function useWeak() {
+  const { state } = useStore()
+  return useMemo(() => skillStats(skills, questions, state.attempts), [state.attempts])
+}
+
+export default function Quiz({ chapter, weakOnly, fresh }) {
+  const { state, addQuiz } = useStore(), stats = useWeak(), weak = stats.filter(s => s.weak), who = state.user?.uid || ''
+  const [run, setRun] = useState(() => chapter || weakOnly || fresh ? null : readDraft(who)), old = useRef(readDraft(who))
+  useEffect(() => { if (run) local.set(DRAFT, { ...run, who }) }, [run, who])
+  const finish = async items => { local.set(DRAFT, null); const z = await addQuiz(items); location.hash = 'review-' + z.t }
+  if (run) return <Run run={run} setRun={setRun} finish={finish} quit={() => { local.set(DRAFT, null); setRun(null) }} />
+  return <Setup key={(chapter || '') + weakOnly} chapter={chapter} weakOnly={weakOnly && weak.length > 0} weak={weak} old={old.current} resume={() => setRun(old.current)} start={(pool, n, instant) => setRun({ items: pickQuiz(pool, n, state.attempts), at: 0, instant, checked: [] })} />
+}
+
+function Setup({ chapter, weakOnly, weak, start, old, resume }) {
+  const [from, setFrom] = useState(weakOnly ? 'weak' : 'chapters'), [chs, setChs] = useState(chapter ? [chapter] : chapters.map(c => c.id)), [want, setWant] = useState('10')
+  const [instant, setInstant] = useState(() => local.get('biology-instant', false))
+  const ids = weak.map(w => w.id), pool = questions.filter(q => from === 'weak' ? ids.includes(q.skill) : chs.includes(String(q.ch)))
+  const n = Math.min(pool.length, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([5, 10, 20, 40, pool.length])].filter(x => x <= pool.length && x > 0)
+  return <main className="w narrow"><h1>Set up a quiz</h1>
+    {old && <p className="notice">You have an unfinished quiz. <button className="link" onClick={resume}>Continue it</button></p>}
+    <fieldset><legend>Questions from</legend><div className="bins big"><button aria-pressed={from === 'chapters'} className={from === 'chapters' ? 'on' : ''} onClick={() => setFrom('chapters')}>Chapters I choose</button><button aria-pressed={from === 'weak'} className={from === 'weak' ? 'on' : ''} disabled={!weak.length} onClick={() => setFrom('weak')}>My weak spots ({weak.length})</button></div>
+      {!weak.length && <p className="hint">Weak spots appear here after you miss a question.</p>}</fieldset>
+    {from === 'weak' ? <ul className="plain">{weak.map(w => <li key={w.id}>{w.name}</li>)}</ul>
+      : <fieldset><legend>Chapters</legend>{chapters.map(c => <label className="ck" key={c.id}><input type="checkbox" checked={chs.includes(c.id)} onChange={e => setChs(e.target.checked ? [...chs, c.id] : chs.filter(x => x !== c.id))} /><span>{c.id}. {c.title}</span></label>)}
+        <button className="link" onClick={() => setChs(chs.length === chapters.length ? [] : chapters.map(c => c.id))}>{chs.length === chapters.length ? 'Clear all' : 'Choose all'}</button></fieldset>}
+    <fieldset><legend>How many questions?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === pool.length ? `All ${p}` : p}</button>)}
+      <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={pool.length || 1} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>
+    <label className="ck"><input type="checkbox" checked={instant} onChange={e => { setInstant(e.target.checked); local.set('biology-instant', e.target.checked) }} /><span>Show the answer and explanations after each question</span></label>
+    <button className="btn go" disabled={!pool.length} onClick={() => start(pool, n, instant)}>{pool.length ? `Start ${n} question${n === 1 ? '' : 's'}` : 'Choose at least one chapter'}</button></main>
+}
+
+function Run({ run, setRun, finish, quit }) {
+  const { items, at, instant, checked } = run, item = items[at], q = question[item.id], isChecked = checked.includes(at), last = at === items.length - 1
+  const [ask, setAsk] = useState(''), top = useRef(), first = useRef(true)
+  useEffect(() => { if (first.current) { first.current = false; return } top.current?.focus({ preventScroll: true }); scrollTo(0, 0) }, [at])
+  const set = a => { setAsk(''); setRun({ ...run, items: items.map((x, i) => i === at ? { ...x, a } : x) }) }
+  const go = i => { setAsk(''); setRun({ ...run, at: i }) }
+  const blank = items.filter(i => i.a === null).length
+  const end = () => blank && ask !== 'end' ? setAsk('end') : finish(items)
+  const check = () => setRun({ ...run, checked: [...checked, at] })
+  const ok = isChecked && grade(q, item.a, terms).ok
+  return <main className="w narrow"><div className="bar" ref={top} tabIndex="-1"><span>Question {at + 1} of {items.length}</span><button className="link" onClick={() => setAsk(ask === 'quit' ? '' : 'quit')}>Quit</button></div>
+    <div className="track" aria-hidden="true"><i style={{ width: `${100 * items.filter(i => i.a !== null).length / items.length}%` }} /></div>
+    {ask === 'quit' && <div className="notice"><p>Quit this quiz? These answers won't be saved.</p><div className="btns"><button className="btn" onClick={() => setAsk('')}>Keep going</button><button className="btn alt" onClick={quit}>Quit</button></div></div>}
+    <p className="meta">Chapter {q.ch}: {skill[q.skill].name}</p>
+    {isChecked ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} />{!ok && <Similar key={item.id} q={q} used={items.map(i => i.id)} link />}</> : <Ask item={item} onChange={set} onEnter={instant ? check : last ? end : () => go(at + 1)} />}
+    {ask === 'end' && <div className="notice" role="alert"><p>{blank} question{blank === 1 ? ' has' : 's have'} no answer. {blank === 1 ? 'It counts' : 'They count'} as wrong in your score.</p><div className="btns"><button className="btn" onClick={() => go(items.findIndex(i => i.a === null))}>Go to the first one</button><button className="btn alt" onClick={() => finish(items)}>Finish anyway</button></div></div>}
+    <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Back</button>}
+      {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div></main>
+}
+
+function Ring({ pct }) {
+  const r = 70, c = 2 * Math.PI * r, [p, set] = useState(0)
+  useEffect(() => { const f = requestAnimationFrame(() => requestAnimationFrame(() => set(pct))); return () => cancelAnimationFrame(f) }, [pct])
+  return <svg className="ring" viewBox="0 0 170 170" role="img" aria-label={`${pct}%`}><circle cx="85" cy="85" r={r} fill="none" stroke="var(--tint)" strokeWidth="16" /><circle cx="85" cy="85" r={r} fill="none" stroke="var(--act)" strokeWidth="16" strokeLinecap={pct ? 'round' : 'butt'} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)} transform="rotate(-90 85 85)" className="sweep" /><text x="85" y="98" textAnchor="middle" fontSize="38" fontWeight="800" fill="var(--ink)">{pct}%</text></svg>
+}
+
+export function Review({ t }) {
+  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), [show, setShow] = useState(null)
+  if (!quiz) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
+  const { items } = quiz, right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok), all = show ?? (missed.length ? 'missed' : 'all')
+  const used = items.map(i => i.id), byCh = chapters.map(c => { const x = items.filter(i => String(question[i.id].ch) === c.id); return { c, n: x.length, k: x.filter(i => i.ok).length } }).filter(x => x.n)
+  const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', items: missed.map(i => ({ id: i.id, order: i.order, a: null })), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
+  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(right === items.length ? 100 : Math.min(pct, 99))}</h1><p className="lead">{right} of {items.length} correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>Retry missed questions</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
+    {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
+    <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button></div></div>
+    {items.map((it, n) => (all === 'all' || !it.ok) && <article className="q" key={it.id}><p className="meta">Question {n + 1}. {skill[question[it.id].skill].name}</p><p className={'verdict ' + (it.ok ? 'good' : 'bad')}>{it.ok ? 'Correct' : it.a === null ? 'No answer' : 'Not quite'}</p><Explained item={it} ok={it.ok} as="h3" /><div className="btns"><Similar q={question[it.id]} used={used} link={it.ok} />{!it.ok && <a className="btn alt" href={'#' + lessonHash(skill[question[it.id].skill].lesson)}>Read this in the study guide</a>}</div></article>)}
+  </main>
+}

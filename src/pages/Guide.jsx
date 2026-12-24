@@ -1,0 +1,74 @@
+import { Fragment, useEffect, useState } from 'react'
+import { activities, guideHash, guides, vocab, vocabKey } from '../data.js'
+import { useStore } from '../store.jsx'
+import Activity, { MatchRound } from '../parts/Activity.jsx'
+import { Climate, Lines } from '../parts/Chart.jsx'
+import { Rich, Table } from '../parts/Text.jsx'
+import scope from '../parts/scope.js'
+import { shuffle } from '../../shared/quiz.js'
+
+const SIM = { 'M/View': ['sim-microscope', 'Practice on the virtual microscope'], '5/5.1': ['sim-population', 'Try the population growth simulator'], '4/4.2': ['sim-pyramid', 'Try the energy pyramid simulator'] }
+
+function Block({ b }) {
+  if (b.ref) return <Activity a={b} />
+  switch (b.t) {
+    case 'h': return <h4><Rich>{b.x}</Rich></h4>
+    case 'p': return <p><Rich>{b.x}</Rich></p>
+    case 'ul': return <ul>{b.items.map((x, i) => <li key={i}><Rich>{x}</Rich></li>)}</ul>
+    case 'ol': return <ol>{b.items.map((x, i) => <li key={i}><Rich>{x}</Rich></li>)}</ol>
+    case 'table': return <Table rows={b.rows} />
+    case 'climate': return <Climate {...b} />
+    case 'line': return <Lines {...b} />
+    case 'scope': return <figure className="scope" dangerouslySetInnerHTML={{ __html: scope }} />
+  }
+}
+
+function WordList({ words, lessons }) {
+  const { state, setVocab } = useStore(), [only, setOnly] = useState(false), shown = words.filter(w => !only || w.list)
+  return <>{words.some(w => w.list) && <label className="ck"><input type="checkbox" checked={only} onChange={e => setOnly(e.target.checked)} />Only words on the class vocab list</label>}
+    {lessons.map(l => { const ws = shown.filter(w => w.lesson === l.id); return ws.length > 0 && <section key={l.id}><h3 className="sub">{/\d/.test(l.id) && l.id + ' '}{l.title}</h3><dl className="words">{ws.map(w => {
+      const k = vocabKey(w), know = state.vocab[k] === 1
+      return <div key={k}><dt>{w.term}</dt><dd>{w.def}<small>{w.tip}</small></dd><button className={'know' + (know ? ' ok' : '')} aria-pressed={know} aria-label={`I know ${w.term}`} onClick={() => setVocab(k, know ? 0 : 1)}>{know ? 'Known' : 'Mark known'}</button></div>
+    })}</dl></section> })}</>
+}
+
+function Cards({ words }) {
+  const { state, setVocab } = useStore()
+  const unknown = words.filter(w => state.vocab[vocabKey(w)] !== 1)
+  const [deck, setDeck] = useState(() => shuffle(unknown.length ? unknown : words)), [flip, setFlip] = useState(false), [first, setFirst] = useState('term'), [size, setSize] = useState(deck.length)
+  const deal = list => { setDeck(shuffle(list)); setSize(list.length); setFlip(false) }
+  const w = deck[0]
+  const answer = know => { setVocab(vocabKey(w), know ? 1 : 0); setFlip(false); setDeck(know ? deck.slice(1) : [...deck.slice(1), w]) }
+  if (!w) return <div className="center"><h3>You got through every card</h3><p>Words you know: {words.length - unknown.length} of {words.length}</p><div className="btns">{unknown.length > 0 && <button className="btn" onClick={() => deal(unknown)}>Study the rest</button>}<button className="btn alt" onClick={() => deal(words)}>Go through all {words.length} again</button></div></div>
+  const front = first === 'term' ? w.term : w.def, back = first === 'term' ? w.def : w.term
+  return <div className="cards"><div className="bar"><span>{deck.length} left of {size}</span><button className="link" onClick={() => { setFirst(first === 'term' ? 'def' : 'term'); setFlip(false) }}>Show {first === 'term' ? 'meanings' : 'words'} first</button></div>
+    <button className={'card' + (flip ? ' back' : '')} onClick={() => setFlip(!flip)} aria-live="polite">
+      <span className={(flip ? back : front).length < 45 ? 'big' : ''}>{flip ? back : front}</span><small>{flip ? w.tip : 'Tap to flip'}</small></button>
+    <div className="btns two"><button className="btn alt" onClick={() => answer(false)}>Still learning</button><button className="btn" onClick={() => answer(true)}>I know it</button></div></div>
+}
+
+function Matching({ words }) {
+  const deal = () => shuffle(words).slice(0, 6)
+  const [round, setRound] = useState(deal), [n, setN] = useState(0)
+  return <MatchRound key={n} words={round} onDone={() => { setRound(deal()); setN(n + 1) }} />
+}
+
+export default function Guide({ id, part, lesson }) {
+  const g = guides.find(g => g.id === id), { state } = useStore(), words = vocab.filter(v => v.ch === id), M = id === 'M', base = guideHash(id)
+  const acts = activities[id], done = acts.filter(a => state.guide[a.ref]?.d).length, known = words.filter(w => state.vocab[vocabKey(w)] === 1).length
+  useEffect(() => { if (lesson) document.getElementById('lesson-' + lesson)?.scrollIntoView() }, [lesson, id])
+  const tabs = [['', 'Study guide', `${done} of ${acts.length} done`], ['words', 'Vocab list', `${known} of ${words.length} known`], ['cards', 'Flashcards'], ['match', 'Matching']]
+  return <main className="w">
+    <h1>{M ? g.title : `Chapter ${id}: ${g.title}`}</h1><p className="lead">{g.intro}</p>
+    <div className="tabs" role="group" aria-label="Guide or vocab">{tabs.map(([k, t, note]) => <a key={k} href={'#' + base + (k && '-' + k)} aria-current={(part || '') === k ? 'page' : undefined}>{t}{note && <small>{note}</small>}</a>)}</div>
+    {!part && <>
+      <nav className="jump" aria-label="Lessons">{g.lessons.map(l => <a key={l.id} href={`#${base}-${l.id.replace('.', '-').toLowerCase()}`}>{!M && l.id + ' '}{l.title}</a>)}</nav>
+      {g.lessons.map(l => <section className="les" key={l.id} id={'lesson-' + l.id.replace('.', '-').toLowerCase()}><h2>{!M && l.id + ' '}{l.title}</h2>
+        {l.b.map((b, i) => <Fragment key={i}><Block b={b} /></Fragment>)}
+        {SIM[`${id}/${l.id}`] && <p><a className="btn alt" href={'#' + SIM[`${id}/${l.id}`][0]}>{SIM[`${id}/${l.id}`][1]}</a></p>}</section>)}
+      <div className="next"><a className="btn" href={`#${base}-cards`}>Study the vocab</a>{!M && <a className="btn alt" href={`#quiz-${id}`}>Quiz me on this chapter</a>}</div></>}
+    {part === 'words' && <WordList words={words} lessons={g.lessons} />}
+    {part === 'cards' && <Cards key={id} words={words} />}
+    {part === 'match' && <Matching key={id} words={words} />}
+  </main>
+}

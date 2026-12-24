@@ -1,2 +1,109 @@
-# bio-study
-thing
+# Biology practice
+
+A free biology study website for Chapters 2 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab and try simulators. When they sign in with Microsoft, their progress follows them to any device and their teacher can see how they're doing.
+
+**Site address, once GitHub Pages is on:** https://medusan31.github.io/bio-study/
+
+| Chapter | Topic | Quiz questions |
+| --- | --- | --- |
+| 2 | Chemistry of Life | 45 |
+| 3 | The Biosphere | 30 |
+| 4 | Ecosystems | 35 |
+| 5 | Populations | 25 |
+| 6 | Communities and Ecosystem Dynamics | 25 |
+| 7 | Humans and Global Change | 20 |
+
+## What's on the site
+
+- **Quizzes:** 180 questions covering 36 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Study guides:** one for each chapter and one for the microscope, with 119 activities.
+- **Vocab:** 176 terms, with flashcards and a matching game in each guide.
+- **Simulators:** population growth, ecological pyramids, and a microscope with 4×, 10× and 40× objectives.
+- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row.
+- **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
+
+The site also works without signing in. Progress then stays in that browser.
+
+## How it works
+
+The site is built with React and Vite and hosted on GitHub Pages. There is no server to run. Firebase handles sign-in (Authentication) and saved progress (Firestore).
+
+| Where | What it holds |
+| --- | --- |
+| `src/data/` | Questions, study guides, vocab and skills |
+| `src/pages/` | Home, quiz, study guides, simulators, account and teacher pages |
+| `src/parts/` | Pieces the pages share, such as questions, activities and charts |
+| `src/store.jsx` | Keeps track of progress and decides where to save it |
+| `src/cloud.js` | Everything that talks to Firebase |
+| `src/firebase-config.js` | Firebase settings and the school's Microsoft tenant |
+| `src/site.css` | Colors and layout |
+| `shared/` | Grading, picking questions and finding weak spots |
+| `tests/` | Automatic checks for grading, question picking and content |
+| `firestore.rules` | Who can see and change saved work |
+| `.github/workflows/pages.yml` | Tests, builds and publishes the site |
+
+## Set it up
+
+### 1. Put the site online
+
+1. In this repository, open **Settings > Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Open the **Actions** tab, choose **Publish site**, then **Run workflow**.
+
+From then on, every push to `main` tests and publishes the site. If a test fails, the live site stays as it was.
+
+### 2. Turn on Microsoft sign-in
+
+The site has no sign-in button until these steps are done.
+
+1. **Add a web app in Firebase.** In the [Firebase console](https://console.firebase.google.com), open **Project settings > Your apps** and add one. Copy its `firebaseConfig`.
+2. **Create the database.** Open **Firestore Database**, create it in **production mode**, paste all of `firestore.rules` into the **Rules** tab and publish.
+3. **Ask school IT for a Microsoft Entra app registration.** It should be single-tenant, with the redirect address `https://YOUR-PROJECT.firebaseapp.com/__/auth/handler`. You need its client ID, client secret and tenant ID. IT may also need to approve the app for students.
+4. **Turn on Microsoft in Firebase.** Under **Authentication > Sign-in method**, enable Microsoft and enter the client ID and secret. Leave the other sign-in methods off.
+5. **Allow the site's address.** Under **Authentication > Settings > Authorized domains**, add `medusan31.github.io`.
+6. **Connect the site.** In `src/firebase-config.js`, replace `null` with your `firebaseConfig` and `'common'` with your school's tenant ID. Push the change.
+
+`firebaseConfig` is meant to be public. **Never put the client secret, a password or a service account key in this repository.**
+
+### 3. Give yourself teacher access
+
+1. Sign in on the site, open your account page and copy the ID under **Teacher setup**.
+2. In Firestore, add a collection named `teachers`, then a document whose ID is the one you copied. It doesn't need any fields.
+3. Reload the site. **Students** appears in the menu.
+
+## Work on it
+
+You need [Node.js](https://nodejs.org) 22.13 or newer.
+
+```sh
+npm install
+npm run dev      # open the site on your computer
+npm test         # check grading, question picking and content
+npm run build    # make the finished site in dist/
+```
+
+To try sign-in without real accounts, install Java 21 or newer. Run `npm run emulators` in one terminal and `npm run dev:emulator` in another. Then open the site, open the browser console and enter `testSignIn('Ana')`. Nothing reaches the real Firebase project.
+
+### Change the questions
+
+Questions are in `src/data/questions.json`. This is a multiple-choice question:
+
+```json
+{
+  "id": "atoms-1", "ch": 2, "skill": "atoms", "type": "mc", "level": "Apply",
+  "q": "The question",
+  "options": [
+    { "text": "A wrong answer", "tempting": "Why it looks right", "wrong": "Why it isn't" },
+    { "text": "The right answer", "correct": true, "why": "Why it's right" }
+  ]
+}
+```
+
+A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
+
+## Privacy and limits
+
+- Students can see and change only their own work. Teachers can see and delete every student's work.
+- The site stores each student's name, school email, quiz results, vocab progress and study guide answers. Students can delete their saved work from their account page. Check your school's student data rules before using sign-in with a class.
+- This repository is public, so anyone can find the quiz answers in it. Scores are also worked out in the student's browser and could be faked. Use them to see who needs help, not as grades.
+- Firebase's free plan has daily limits. If the site reaches one, saving stops until the next day, but no one is charged.

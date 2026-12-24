@@ -1,0 +1,113 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { grade } from '../shared/grade.js'
+import { SIGN_IN, question, terms } from './data.js'
+
+const Store = createContext(null)
+export const useStore = () => useContext(Store)
+
+const KEY = 'biology-guest'
+const empty = () => ({ user: null, quizzes: [], attempts: [], guide: {}, vocab: {} })
+export const local = {
+  get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } },
+  set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { /* private browsing: keep going without saving */ } },
+}
+const guest = () => ({ ...empty(), ...local.get(KEY, {}), user: null })
+const hasWork = g => g.attempts.length > 0 || g.quizzes.length > 0 || Object.keys(g.guide).length > 0 || Object.keys(g.vocab).length > 0
+const reason = e => ({
+  'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.',
+  'auth/network-request-failed': 'Can\'t reach the sign-in service. Check your connection and try again.',
+  'auth/unauthorized-domain': 'This web address isn\'t allowed to sign people in yet. Your teacher can add it in Firebase.',
+  'resource-exhausted': 'The site has reached its free limit for today. Try again tomorrow.',
+  'permission-denied': 'This account isn\'t allowed to do that.',
+})[e.code] || 'Something went wrong. Please try again.'
+
+export function StoreProvider({ children }) {
+  const [state, setState] = useState(null), [problem, setProblem] = useState(''), [offer, setOffer] = useState(false)
+  const now = useRef(null), cloud = useRef(null), pending = useRef({ guide: {}, vocab: {} }), timer = useRef()
+
+  const put = useCallback(next => { now.current = next; setState(next); if (!next.user) local.set(KEY, { ...next, user: undefined }) }, [])
+  const failed = useCallback(e => { console.error(e); setProblem('Your last change wasn\'t saved. ' + reason(e)) }, [])
+
+  useEffect(() => {
+    if (!SIGN_IN) return put(guest())
+    let stop, gone = false
+    import('./cloud.js').then(c => {
+      if (gone) return
+      cloud.current = c
+      stop = c.watch(async user => {
+        if (!user) return put(guest())
+        try { const next = await c.load(user); if (gone) return; put(next); setOffer(hasWork(guest())) }
+        catch (e) { console.error(e); put(guest()); setProblem('You\'re signed in, but your saved work didn\'t load. ' + reason(e)) }
+      })
+    }).catch(e => { console.error(e); put(guest()); setProblem('Sign-in didn\'t load, so progress is only being saved on this device.') })
+    return () => { gone = true; stop?.() }
+  }, [put])
+
+  const flush = useCallback(async () => {
+    clearTimeout(timer.current)
+    const uid = now.current?.user?.uid, values = {}
+    for (const k of ['guide', 'vocab']) if (Object.keys(pending.current[k]).length) values[k] = pending.current[k]
+    if (!uid || !Object.keys(values).length) return
+    pending.current = { guide: {}, vocab: {} }
+    try { await cloud.current.saveProgress(uid, values) }
+    catch (e) { for (const k of ['guide', 'vocab']) pending.current[k] = { ...values[k], ...pending.current[k] }; failed(e) }
+  }, [failed])
+
+  useEffect(() => {
+    const leave = () => document.visibilityState === 'hidden' && flush()
+    document.addEventListener('visibilitychange', leave)
+    return () => document.removeEventListener('visibilitychange', leave)
+  }, [flush])
+
+  const api = useMemo(() => {
+    const save = (kind, values) => {
+      const s = now.current
+      put({ ...s, [kind]: { ...s[kind], ...values } })
+      if (!s.user) return
+      Object.assign(pending.current[kind], values)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(flush, 2500)
+    }
+    return {
+      setGuide: (ref, value) => save('guide', { [ref]: value }),
+      setVocab: (key, value) => save('vocab', { [key]: value }),
+      async addQuiz(items) {
+        const s = now.current, t = Date.now(), quiz = { id: String(t), t, items: items.map(i => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
+        const tries = quiz.items.filter(i => i.a !== null).map(i => ({ id: i.id, ok: i.ok, t }))
+        put({ ...s, quizzes: [quiz, ...s.quizzes].slice(0, 60), attempts: [...s.attempts, ...tries] })
+        if (s.user) Promise.all([cloud.current.saveQuiz(s.user.uid, quiz), tries.length && cloud.current.saveAttempts(s.user.uid, tries)]).catch(failed)
+        return quiz
+      },
+      addAttempt(item) {
+        const s = now.current, a = { id: item.id, ok: grade(question[item.id], item.a, terms).ok, t: Date.now() }
+        put({ ...s, attempts: [...s.attempts, a] })
+        if (s.user) cloud.current.saveAttempts(s.user.uid, [a]).catch(failed)
+      },
+      async signIn() {
+        try { setProblem(''); await cloud.current.signIn(); return true }
+        catch (e) { if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return false; console.error(e); throw new Error(reason(e)) }
+      },
+      async signOut() { await flush(); setOffer(false); await cloud.current.leave() },
+      async remove() { try { clearTimeout(timer.current); await cloud.current.removeMe() } catch (e) { console.error(e); throw new Error(reason(e)) } },
+      // Work done on this device before signing in. The student chooses, because the device may be shared.
+      async takeWork(yes) {
+        setOffer(false)
+        const g = guest(), s = now.current
+        if (!yes) return local.set(KEY, null)
+        const next = { ...s, quizzes: [...g.quizzes, ...s.quizzes].sort((a, b) => b.t - a.t).slice(0, 60), attempts: [...g.attempts, ...s.attempts].sort((a, b) => a.t - b.t), guide: { ...g.guide, ...s.guide }, vocab: { ...g.vocab, ...s.vocab } }
+        put(next)
+        try {
+          for (const z of g.quizzes) if (!s.quizzes.some(x => x.t === z.t)) await cloud.current.saveQuiz(s.user.uid, z)
+          if (g.attempts.length) await cloud.current.saveAttempts(s.user.uid, g.attempts)
+          await cloud.current.saveProgress(s.user.uid, { guide: next.guide, vocab: next.vocab })
+          local.set(KEY, null)
+        } catch (e) { failed(e) }
+      },
+      cloud: () => cloud.current,
+      dismiss: () => setProblem(''),
+    }
+  }, [put, flush, failed])
+
+  const value = useMemo(() => ({ ...api, state, problem, offer }), [api, state, problem, offer])
+  return <Store.Provider value={value}>{children}</Store.Provider>
+}

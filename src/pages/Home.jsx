@@ -1,0 +1,43 @@
+import { SIGN_IN, activities, chapters, guides, vocab, vocabKey } from '../data.js'
+import { useStore } from '../store.jsx'
+import { SIMS } from './Sims.jsx'
+import { useWeak } from './Quiz.jsx'
+import Cells from '../parts/Cells.jsx'
+
+const Meter = ({ k, n, label }) => <span className="meter"><span className="track"><i style={{ width: `${100 * k / n}%` }} /></span>{label}</span>
+const count = (state, id) => { const a = activities[id], w = vocab.filter(v => v.ch === id); return { done: a.filter(x => state.guide[x.ref]?.d).length, all: a.length, known: w.filter(v => state.vocab[vocabKey(v)] === 1).length, words: w.length } }
+
+export default function Home() {
+  const { state } = useStore(), weak = useWeak().filter(s => s.weak)
+  return <main><section className="hero"><Cells /><div className="w"><h1>Practice for your biology tests</h1><p>Quizzes that explain every answer, plus study guides, vocab and simulators for Chapters 2 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#guides">Open the study guides</a></div></div></section>
+    <div className="w">{weak.length > 0 && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul><a className="btn" href="#quiz-weak">Practice these</a></section>}
+      <ChapterList state={state} title="Chapters" />
+      <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
+}
+
+function ChapterList({ state, title }) {
+  return <section>{title && <h2 className="band">{title}</h2>}<div className="chapters">{guides.map(g => { const c = count(state, g.id), M = g.id === 'M', h = M ? 'microscope' : 'chapter-' + g.id
+    return <article key={g.id}><span className="chno" aria-hidden="true">{M ? <svg viewBox="0 0 32 40"><path d="M12 4l9 15M8 27h15M4 37h24M23 13c8 6 8 18-2 24" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /></svg> : g.id}</span><div><h3><a href={'#' + h}>{g.title}</a></h3><p>{g.lessons.map(l => l.title).join(' · ')}</p><div className="meters"><Meter k={c.done} n={c.all} label={`${c.done} of ${c.all} activities`} /><Meter k={c.known} n={c.words} label={`${c.known} of ${c.words} words`} /></div></div>
+      <div className="links"><a href={'#' + h}>Study guide</a><a href={`#${h}-words`}>Vocab</a>{M ? <a href="#sim-microscope">Simulator</a> : <a href={`#quiz-${g.id}`}>Quiz</a>}</div></article> })}</div></section>
+}
+
+export function Guides() {
+  const { state } = useStore()
+  return <main className="w"><h1>Study guides and vocab</h1><p className="lead">Each guide has a vocab list, flashcards and a matching game.</p><ChapterList state={state} /></main>
+}
+
+const when = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
+export function Skills({ stats, none }) {
+  return <><h2 className="band">Skills</h2>{stats.some(x => x.tries) ? chapters.map(c => { const s = stats.filter(x => String(x.ch) === c.id && x.tries); return s.length > 0 && <section key={c.id}><h3 className="sub">Chapter {c.id}: {c.title}</h3><div className="bars">{s.map(x => <div key={x.id}><span>{x.name}{x.weak && <em>Weak spot</em>}</span><div className="track"><i style={{ width: `${100 * x.right / x.tries}%` }} /></div><b>{x.right}/{x.tries}</b></div>)}</div></section> }) : <p>{none}</p>}</>
+}
+
+export function Past({ quizzes, link = true, none }) {
+  return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{quizzes.map(z => { const k = z.items.filter(i => i.ok).length, row = <><b>{Math.round(100 * k / z.items.length)}%</b><span>{k} of {z.items.length} correct</span><span>{when(z.t)}</span></>; return <li key={z.t}>{link ? <a href={'#review-' + z.t}>{row}</a> : <div>{row}</div>}</li> })}</ul> : <p>{none}</p>}</>
+}
+
+export function Progress() {
+  const { state } = useStore(), stats = useWeak()
+  return <main className="w"><h1>Your progress</h1>{!state.user && <p className="notice">This is saved only in this browser. {SIGN_IN && <><a href="#account">Sign in</a> to use it on any device.</>}</p>}
+    <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} none="Your last 60 quizzes will be listed here." /></main>
+}
