@@ -79,7 +79,7 @@ export function StoreProvider({ children }) {
       setGuide: (ref, value) => save('guide', { [ref]: value }),
       setVocab: (key, value) => save('vocab', { [key]: value }),
       async addQuiz(items) {
-        const s = now.current, t = Date.now(), quiz = { id: String(t), t, items: items.map(i => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
+        const s = now.current, t = Date.now(), quiz = { id: String(t), t, items: items.map(({ part, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
         const tries = quiz.items.filter(i => i.a !== null).map(i => ({ id: i.id, ok: i.ok, t }))
         put({ ...s, quizzes: [quiz, ...s.quizzes].slice(0, 60), attempts: [...s.attempts, ...tries] })
         if (s.user) Promise.all([cloud.current.saveQuiz(s.user.uid, quiz), tries.length && cloud.current.saveAttempts(s.user.uid, tries)]).catch(failed)

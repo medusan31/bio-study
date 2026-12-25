@@ -4,10 +4,18 @@ export function shuffle(list, random = Math.random) {
   return a
 }
 
-export const makeItem = q => ({ id: q.id, order: q.type === 'mc' ? shuffle(q.options.map((_, i) => i)) : null, a: null })
+// Ordering questions never start out already in order, forward or backward.
+const sorted = o => o.every((x, i) => x === i) || o.every((x, i) => x === o.length - 1 - i)
+export function makeItem(q) {
+  if (q.type !== 'mc' && q.type !== 'order') return { id: q.id, order: null, a: null }
+  let order = shuffle(q.options.map((_, i) => i))
+  while (q.type === 'order' && sorted(order)) order = shuffle(order)
+  return { id: q.id, order, a: null }
+}
 
-/** The same question again, with the choices reordered so the right answer is never under the same letter as last time. */
+/** The same question again, with the choices in a new order. In multiple choice, the right answer is never under the same letter as last time. */
 export function retryItem(q, last) {
+  if (q.type === 'order') { let item; do item = makeItem(q); while (last.order && String(item.order) === String(last.order)); return item }
   const item = makeItem(q), at = order => order.findIndex(i => q.options[i].correct)
   while (item.order && last.order && at(item.order) === at(last.order)) item.order = shuffle(item.order)
   return item

@@ -27,7 +27,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 210)
+  assert.ok(Q.length >= 215)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -160,6 +160,7 @@ test('retrying a question moves the right answer to a different letter', () => {
   for (const q of load('questions')) {
     const last = makeItem(q), next = retryItem(q, last)
     assert.equal(next.a, null)
+    if (q.type === 'order') { assert.notDeepEqual(next.order, last.order); assert.deepEqual([...next.order].sort(), [0, 1, 2, 3, 4]); continue }
     if (q.type !== 'mc') { assert.equal(next.order, null); continue }
     assert.deepEqual([...next.order].sort(), q.options.map((_, i) => i))
     const right = q.options.findIndex(o => o.correct)
@@ -196,4 +197,15 @@ test('the periodic table has every element in the right place', () => {
     assert.ok(e.mass.startsWith('[') || (+e.mass >= e.z && +e.mass < e.z * 2.8), e.name)
   }
   assert.equal(new Set(findable.map(e => `${e.period},${e.valence}`)).size, findable.length)
+})
+
+test('ordering questions have one right order', () => {
+  const list = Q.filter(q => q.type === 'order'); assert.equal(list.length, 5)
+  for (const q of list) {
+    const v = q.options.map(o => o.amount), jumps = v.slice(1).map((x, i) => x / v[i])
+    assert.equal(v.length, 5); assert.ok(jumps.every(j => j >= 2 && j <= 15), q.id); assert.ok(Math.max(...jumps) / Math.min(...jumps) > 1.5, 'jumps are uneven')
+    for (const o of q.options) { const [n, unit] = o.value.split(' '); assert.ok(Math.abs(+n.replaceAll(',', '') / (unit === 'ppb' ? 1000 : 1) - o.amount) < 1e-9, o.value); assert.ok(o.why) }
+    assert.equal(grade(q, [0, 1, 2, 3, 4], terms).ok, true); assert.equal(grade(q, [0, 1, 3, 2, 4], terms).ok, false); assert.equal(grade(q, null, terms).ok, false); assert.equal(grade(q, [0, 1, 2, 3], terms).ok, false)
+    for (let i = 0; i < 200; i++) { const o = makeItem(q).order.join(''); assert.ok(o !== '01234' && o !== '43210') }
+  }
 })

@@ -37,8 +37,10 @@ export function gradeTyped(q, input, terms = []) {
   return { ok: true, typo: true }
 }
 
-/** `a` is the index of the chosen option for multiple choice, or the typed text for vocab. */
+/** `a` is the index of the chosen option for multiple choice, the typed text for vocab, or the list of options in order. */
 export function grade(q, a, terms) {
   if (a === null || a === undefined || a === '') return { ok: false }
+  // Ordering questions list their options in the right order. Every place has to be right.
+  if (q.type === 'order') return { ok: Array.isArray(a) && a.length === q.options.length && a.every((x, i) => x === i) }
   return q.type === 'mc' ? { ok: !!q.options[a]?.correct } : gradeTyped(q, a, terms)
 }

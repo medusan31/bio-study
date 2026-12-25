@@ -48,7 +48,7 @@ function Run({ run, setRun, finish, quit }) {
   const { items, at, instant, checked } = run, item = items[at], q = question[item.id], isChecked = checked.includes(at), last = at === items.length - 1
   const [ask, setAsk] = useState(''), top = useRef(), first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } top.current?.focus({ preventScroll: true }); scrollTo(0, 0) }, [at])
-  const set = a => { setAsk(''); setRun({ ...run, items: items.map((x, i) => i === at ? { ...x, a } : x) }) }
+  const set = (a, part) => { setAsk(''); setRun({ ...run, items: items.map((x, i) => i === at ? { ...x, a, part } : x) }) }
   const go = i => { setAsk(''); setRun({ ...run, at: i }) }
   const blank = items.filter(i => i.a === null).length, skipped = items.slice(0, at).filter(i => i.a === null).length
   const end = () => blank && ask !== 'end' ? setAsk('end') : finish(items)

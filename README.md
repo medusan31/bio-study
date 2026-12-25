@@ -15,7 +15,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 210 questions covering 37 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 215 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.
@@ -23,6 +23,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
 - **Simulators:** population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
+- **Ordering questions:** students put five species in order by trophic level, using how much of a chemical is in each one. The whole order has to be right to count. The review shows which levels were wrong and explains each one.
 - **Answer choices** are scrambled every time a question comes up. When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
 - **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
@@ -121,7 +122,7 @@ Questions are in `src/data/questions.json`. This is a multiple-choice question:
 }
 ```
 
-A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
+A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. A question with `"type": "order"` lists five `options` in the right order, lowest level first, each with a `value` to show, the `amount` in ppm and a `why`. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
 
 ### Change the vocab
 
