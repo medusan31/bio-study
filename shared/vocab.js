@@ -16,6 +16,8 @@ const ALSO = {
   'Competitive exclusion principle': ['Competitive exclusion'], 'Biological magnification': ['Biomagnification'], 'Ecological pyramid': ['Energy pyramid'], 'Niche': ['Ecological niche'],
 }
 export const alsoRight = w => ALSO[w.term] || []
+/** Pairs that class uses for the same thing, by the lowercase answer, so feedback can say that either one counts. */
+export const PAIRS = { heterotroph: 'consumer', consumer: 'heterotroph', autotroph: 'producer', 'primary producer': 'autotroph' }
 
 /** Three wrong definitions, from the same lesson when it has enough words, then the same chapter. */
 export function wrongChoices(w, words, random = Math.random) {

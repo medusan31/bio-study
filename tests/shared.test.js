@@ -282,3 +282,10 @@ test('every vocab question has an example that names the word and says why it fi
   }
   for (const q of Q.filter(q => q.type === 'vocab')) assert.match(q.why, /because/, q.id)
 })
+
+test('consumer and heterotroph are both right, and so are producer and autotroph', () => {
+  const right = (term, a) => { const w = V.find(v => v.term === term); return gradeTyped({ answers: [plain(w), ...alsoRight(w)], confused: [] }, a, terms).ok }
+  for (const t of ['Heterotroph', 'Consumer']) { for (const a of ['consumer', 'Heterotrophs']) assert.ok(right(t, a), t + a); assert.ok(!right(t, 'producer')) }
+  for (const t of ['Autotroph', 'Primary producer']) { for (const a of ['producer', 'primary producer', 'autotroph']) assert.ok(right(t, a), t + a); assert.ok(!right(t, 'consumer')) }
+  const q = Q.find(q => q.id === 'producers-5'); for (const a of ['consumer', 'heterotroph']) assert.ok(gradeTyped(q, a, terms).ok)
+})

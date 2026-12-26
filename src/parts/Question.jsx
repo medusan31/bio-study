@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { grade, gradeShort, gradeTyped } from '../../shared/grade.js'
 import { makeItem, similar } from '../../shared/quiz.js'
+import { PAIRS } from '../../shared/vocab.js'
 import { allQuestions, lessonHash, question, skill, terms } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Table } from './Text.jsx'
@@ -35,9 +36,20 @@ function Match({ q, item, onChange }) {
     <select value={placed[row] ?? ''} onChange={e => set(row, e.target.value === '' ? null : +e.target.value)}><option value="">Choose…</option>{item.order.map(i => <option key={i} value={i}>{q.options[i].text}</option>)}</select></label>)}</div></>
 }
 
+/**
+ * Explanations that open and close. The ones that matter most start open: the right answer, and the student's own answer.
+ * Each row is { title, tag, tone, open, body }. Printing shows every explanation.
+ */
+function Folds({ rows, all }) {
+  const start = rows.map(r => !!r.open), [open, setOpen] = useState(start), full = open.every(Boolean)
+  return <>{rows.map((r, i) => <div key={i} className={'ch fold ' + (r.tone || '')}><button aria-expanded={open[i]} onClick={() => setOpen(open.map((o, n) => n === i ? !o : o))}><span><b>{r.title}</b>{r.tag && <span className="tag">{r.tag}</span>}</span></button><div className={'why' + (open[i] ? '' : ' shut')}>{r.body}</div></div>)}
+    {all && !start.every(Boolean) && <button className="btn alt fold-all" onClick={() => setOpen(full ? start : start.map(() => true))}>{full ? 'Show less' : all}</button>}</>
+}
+const Wrong = ({ o }) => <><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></>
+
 /** The right matches, with what the student chose for each. */
-const Matched = ({ q, item }) => <>{q.options.map((o, i) => { const mine = item.a && item.a[i] === i
-  return <div key={i} className={'ch ' + (mine ? 'ok' : item.a ? 'no' : '')}><b>{o.left}: {o.text}</b>{item.a && <span className="tag">{mine ? 'You got this one' : `You chose “${q.options[item.a[i]].text}”`}</span>}<p>{o.why}</p></div> })}
+const Matched = ({ q, item }) => <><Folds key={q.id} all="Explain all matches" rows={q.options.map((o, i) => { const mine = item.a && item.a[i] === i
+  return { title: `${o.left}: ${o.text}`, tag: item.a && (mine ? 'You got this one' : `You chose “${q.options[item.a[i]].text}”`), tone: mine ? 'ok' : item.a ? 'no' : '', open: !mine, body: <p>{o.why}</p> } })} />
   <div className="ch"><b>What to remember</b><p>{q.why}</p></div></>
 
 const times = x => x < 10 ? Math.round(x) : Math.round(x / 5) * 5
@@ -69,10 +81,10 @@ export function Ask({ item, onChange, onEnter, as }) {
 /** A multiple choice question that was shown without its choices. What the student typed is matched to a choice when it can be. */
 function Typed({ q, a }) {
   const { ok, typo, choice } = a ? gradeShort(q, a, terms) : {}, right = q.options.find(o => o.correct), wrong = !ok && q.options[choice]
-  return <>{!ok && <div className="ch no"><b>{a || 'No answer'}</b><span className="tag">Your answer</span>{wrong && <><p><b>Why someone might choose it:</b> {wrong.tempting}</p><p><b className="p">Why it's wrong:</b> {wrong.wrong}</p></>}</div>}
+  return <>{!ok && <div className="ch no"><b>{a || 'No answer'}</b><span className="tag">Your answer</span>{wrong && <Wrong o={wrong} />}</div>}
     <div className="ch ok"><b>{right.text}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{a}.” Check the spelling before a test.</p>}<p><b>Why it's correct:</b> {right.why}</p></div>
     <p className="hint">Other answers people often give:</p>
-    {q.options.filter(o => !o.correct && o !== wrong).map(o => <div className="ch" key={o.text}><b>{o.text}</b><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></div>)}</>
+    <Folds key={q.id} all="Explain all of these" rows={q.options.filter(o => !o.correct && o !== wrong).map(o => ({ title: o.text, body: <Wrong o={o} /> }))} /></>
 }
 
 /** An answered question, with every choice explained in the order the student saw it. */
@@ -81,16 +93,15 @@ export function Explained({ item, ok, as }) {
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Chain q={q} item={item} ok={ok} /></>
   if (q.type === 'match') return <><Prompt q={q} as={as} /><Matched q={q} item={item} /></>
   if (item.typed) return <><Prompt q={q} as={as} /><Typed q={q} a={item.a} /></>
-  if (q.type === 'mc') return <><Prompt q={q} as={as} />{item.order.map((i, n) => {
+  if (q.type === 'mc') return <><Prompt q={q} as={as} /><Folds key={q.id} all="Explain all choices" rows={item.order.map((i, n) => {
     const o = q.options[i], mine = item.a === i
-    return <div key={i} className={'ch' + (o.correct ? ' ok' : mine ? ' no' : '')}><b>{'ABCD'[n]}. {o.text}</b>{(mine || o.correct) && <span className="tag">{mine && o.correct ? 'Your answer, correct' : mine ? 'Your answer' : 'Correct answer'}</span>}
-      {o.correct ? <p><b>Why it's correct:</b> {o.why}</p> : <><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></>}</div>
-  })}</>
-  const typo = ok && gradeTyped(q, item.a, terms).typo
+    return { title: `${'ABCD'[n]}. ${o.text}`, tag: mine && o.correct ? 'Your answer, correct' : mine ? 'Your answer' : o.correct && 'Correct answer', tone: o.correct ? 'ok' : mine ? 'no' : '', open: mine || o.correct, body: o.correct ? <p><b>Why it's correct:</b> {o.why}</p> : <Wrong o={o} /> }
+  })} /></>
+  const typo = ok && gradeTyped(q, item.a, terms).typo, pair = PAIRS[q.answers[0].toLowerCase()]
   return <><Prompt q={q} as={as} />
     {!ok && <div className="ch no"><b>{item.a || 'No answer'}</b><span className="tag">Your answer</span></div>}
-    <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Example:</b> {q.why}</p></div>
-    {q.confused.map(c => <div className="ch" key={c.term}><b>Often confused with: {c.term}</b><p>{c.why}</p></div>)}</>
+    <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Example:</b> {q.why}</p>{pair && <p><b>Also right:</b> {pair}. Either word counts.</p>}</div>
+    <Folds key={q.id} rows={q.confused.map(c => ({ title: `Often confused with: ${c.term}`, body: <p>{c.why}</p> }))} /></>
 }
 
 /** Practice on the same skill, one question at a time, inside a review. */
