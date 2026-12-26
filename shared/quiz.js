@@ -12,15 +12,17 @@ export function makeItem(q, random = Math.random) {
   if (q.typed && random() < TYPED) return { id: q.id, order: null, a: null, typed: true }
   if (q.type !== 'mc' && q.type !== 'order') return { id: q.id, order: null, a: null }
   let order = shuffle(q.options.map((_, i) => i))
+  // Choices like "Sample 1, Sample 2" always stay in order, because "A. Sample 2" is confusing.
+  if (q.inOrder) order.sort((a, b) => q.options[a].text.localeCompare(q.options[b].text, 'en', { numeric: true }))
   while (q.type === 'order' && sorted(order)) order = shuffle(order)
   return { id: q.id, order, a: null }
 }
 
-/** The same question again, with the choices in a new order. In multiple choice, the right answer is never under the same letter as last time. */
+/** The same question again, with the choices in a new order. In multiple choice, the right answer is never under the same letter as last time, unless the choices stay in order. */
 export function retryItem(q, last) {
   if (q.type === 'order') { let item; do item = makeItem(q); while (last.order && String(item.order) === String(last.order)); return item }
   const item = makeItem(q), at = order => order.findIndex(i => q.options[i].correct)
-  while (item.order && last.order && at(item.order) === at(last.order)) item.order = shuffle(item.order)
+  while (!q.inOrder && item.order && last.order && at(item.order) === at(last.order)) item.order = shuffle(item.order)
   return item
 }
 

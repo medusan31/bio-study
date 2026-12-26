@@ -70,7 +70,7 @@ figure{margin:20px 0}figcaption{font-weight:700;margin-bottom:6px}figure>svg{dis
 
 fieldset{border:0;margin:24px 0 0;padding:0}legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}.num{display:flex;align-items:center;gap:10px;color:var(--soft);margin-left:6px}.num input{width:88px!important;color:var(--ink)}
 .notice{background:var(--tint);border-radius:12px;padding:12px 18px;max-width:none;margin:16px 0}.notice p{margin:.3em 0}
-.bar+.track{margin:4px 0 22px}.ask{font-size:clamp(20px,2.6vw,23px);font-weight:700;line-height:1.35;margin:6px 0 16px;text-wrap:pretty}
+.count{margin-left:10px;font-size:15px;font-weight:400;color:var(--soft);white-space:nowrap}.bar+.track{margin:4px 0 22px}.ask{font-size:clamp(20px,2.6vw,23px);font-weight:700;line-height:1.35;margin:6px 0 16px;text-wrap:pretty}
 .opt b{flex:none}.typed{display:block;font-weight:600;max-width:420px}.typed input{font-size:19px;margin-top:6px;font-weight:400}small{font-size:14.5px;color:var(--soft);font-weight:400}.card small{color:inherit}
 .ch{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:8px 0}.ch p{margin:5px 0 0;font-size:15.5px;max-width:78ch}.ch b.p{color:var(--pink)}.tag{display:inline-block;margin-left:10px;font-size:14px;font-weight:700}
 .verdict{font-weight:800;font-size:20px;margin:4px 0}.good{color:var(--act)}.bad{color:var(--pink)}

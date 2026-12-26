@@ -82,8 +82,8 @@ function Run({ run, setRun, finish, quit }) {
   const end = () => blank && ask !== 'end' ? setAsk('end') : finish(items)
   const check = () => setRun({ ...run, checked: [...checked, at] })
   const ok = isChecked && grade(q, item.a, terms).ok
-  return <main className="w narrow"><div className="bar" ref={top} tabIndex="-1"><span>Question {at + 1} of {items.length}</span><button className="link" onClick={() => setAsk(ask === 'quit' ? '' : 'quit')}>Quit</button></div>
-    <div className="track" aria-hidden="true"><i style={{ width: `${100 * (at + 1) / items.length}%` }} /></div>
+  return <main className="w narrow"><div className="bar" ref={top} tabIndex="-1"><span>Question {at + 1} of {items.length}{' '}<small className="count">{items.length - blank} answered</small></span><button className="link" onClick={() => setAsk(ask === 'quit' ? '' : 'quit')}>Quit</button></div>
+    <div className="track" aria-hidden="true"><i style={{ width: `${100 * (items.length - blank) / items.length}%` }} /></div>
     {skipped > 0 && <p className="skipped">You skipped {skipped} question{skipped === 1 ? '' : 's'}. <button className="link" onClick={() => go(items.findIndex(i => i.a === null))}>Go back to {skipped === 1 ? 'it' : 'the first one'}</button></p>}
     {ask === 'quit' && <div className="notice"><p>Quit this quiz? These answers won't be saved.</p><div className="btns"><button className="btn" onClick={() => setAsk('')}>Keep going</button><button className="btn alt" onClick={quit}>Quit</button></div></div>}
     <p className="meta">Chapter {q.ch}: {skill[q.skill].name}</p>

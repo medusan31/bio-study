@@ -164,7 +164,7 @@ test('retrying a question moves the right answer to a different letter', () => {
     if (q.type !== 'mc' || next.typed) { assert.equal(next.order, null); continue }
     assert.deepEqual([...next.order].sort(), q.options.map((_, i) => i))
     const right = q.options.findIndex(o => o.correct)
-    if (last.order) assert.notEqual(next.order.indexOf(right), last.order.indexOf(right), q.id)
+    if (last.order && !q.inOrder) assert.notEqual(next.order.indexOf(right), last.order.indexOf(right), q.id)
   }
 })
 
@@ -263,4 +263,11 @@ test('a redo belongs to the quiz it came from', () => {
   let s = standing({ ...first, redos: [redo] }); assert.deepEqual([s.before, s.now, s.fixed, s.tried], [1, 2, 1, 3]); assert.deepEqual(s.rows.map(r => r.state), ['right', 'fixed', 'still', 'still'])
   s = standing(list[2]); assert.deepEqual([s.before, s.now, s.fixed, s.tried], [1, 3, 1, 2]); assert.deepEqual(s.rows.map(r => r.state), ['right', 'fixed', 'fixed', 'still'])
   assert.deepEqual(newest([again, other, redo, first], 1).map(z => z.t), [4]); assert.deepEqual(newest([again, redo, first], 1).map(z => z.t), [5, 3, 1])
+})
+
+test('choices that are labels stay in order', () => {
+  const label = /^(\w+) ([A-Z]|\d+)$/, labels = Q.filter(q => q.type === 'mc' && q.options.every(o => label.test(o.text) && !/^Day| J$/.test(o.text)) && q.options.some(o => !/^\d/.test(o.text)) && new Set(q.options.map(o => o.text.split(' ')[0])).size === 1 && !q.typed)
+  assert.equal(labels.length, 7); for (const q of labels) assert.ok(q.inOrder, q.id)
+  for (const q of Q.filter(q => q.inOrder)) for (let i = 0; i < 20; i++) { const names = makeItem(q).order.map(n => q.options[n].text), again = retryItem(q, makeItem(q)).order.map(n => q.options[n].text); assert.deepEqual(names, [...names].sort()); assert.deepEqual(again, names) }
+  assert.deepEqual(makeItem(Q.find(q => q.id === 'rates-2')).order.map(n => Q.find(q => q.id === 'rates-2').options[n].text), ['Population 1', 'Population 2', 'Population 3', 'Population 4'])
 })
