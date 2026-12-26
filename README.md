@@ -6,16 +6,16 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
-| 2 | Chemistry of Life | 47 |
+| 2 | Chemistry of Life | 57 |
 | 3 | The Biosphere | 30 |
 | 4 | Ecosystems | 44 |
 | 5 | Populations | 32 |
 | 6 | Communities and Ecosystem Dynamics | 25 |
-| 7 | Humans and Global Change | 22 |
+| 7 | Humans and Global Change | 27 |
 
 ## What's on the site
 
-- **Quizzes:** 215 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 215 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill. Typed vocab questions can be turned off when setting up a quiz.
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.

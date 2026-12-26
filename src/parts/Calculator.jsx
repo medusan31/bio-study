@@ -1,15 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { calculate, show } from '../../shared/calc.js'
 
 const KEYS = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '%', '=']
 const NAMES = { C: 'Clear', '÷': 'Divide', '×': 'Multiply', '−': 'Subtract', '+': 'Add', '.': 'Decimal point', '%': 'Percent', '=': 'Equals', '(': 'Open bracket', ')': 'Close bracket' }
 const pretty = s => s.replace(/\d+(?=\.|\D|$)/g, (d, at) => /[.\de]/.test(s[at - 1] || '') ? d : d.replace(/\B(?=(\d{3})+$)/g, ','))
 
-export default function Calculator() {
-  const [open, setOpen] = useState(false), [text, setText] = useState(''), [sum, setSum] = useState(''), [bad, setBad] = useState(false), box = useRef(), opener = useRef()
+const Open = createContext()
+
+/** Holds the one calculator a page can open, so it stays up while the student scrolls or changes question. */
+export function CalculatorProvider({ allowed, children }) {
+  const [open, setOpen] = useState(false), opener = useRef()
+  useEffect(() => { if (!allowed) setOpen(false) }, [allowed])
+  const close = () => { setOpen(false); opener.current?.focus({ preventScroll: true }) }
+  const toggle = e => { opener.current = e.currentTarget; open ? close() : setOpen(true) }
+  return <Open.Provider value={{ open, toggle }}>{children}{open && allowed && <Calculator close={close} />}</Open.Provider>
+}
+
+export function CalculatorButton() {
+  const { open, toggle } = useContext(Open)
+  return <button className="btn alt calc-open" aria-expanded={open} onClick={toggle}>Calculator</button>
+}
+
+function Calculator({ close }) {
+  const [text, setText] = useState(''), [sum, setSum] = useState(''), [bad, setBad] = useState(false), box = useRef()
   const answer = calculate(text)
-  useEffect(() => { if (open) box.current?.focus({ preventScroll: true }) }, [open])
-  const close = () => { setOpen(false); setTimeout(() => opener.current?.focus({ preventScroll: true })) }
+  useEffect(() => { box.current?.focus({ preventScroll: true }) }, [])
   const press = k => {
     setBad(false)
     if (k === 'C') { setText(''); setSum(''); return }
@@ -27,7 +42,6 @@ export default function Calculator() {
     if (e.key === 'Enter' && e.target !== box.current) return
     if (KEYS.includes(k) || k === '⌫') { e.preventDefault(); press(k) }
   }
-  if (!open) return <button ref={opener} className="btn calc-open" onClick={() => setOpen(true)}>Calculator</button>
   return <section className="calc" ref={box} tabIndex="-1" role="dialog" aria-label="Calculator" onKeyDown={type}>
     <div className="bar"><b>Calculator</b><button className="link" onClick={close}>Close</button></div>
     <div className="screen"><small>{bad ? 'That sum isn\'t finished' : sum || (text && answer !== null && /\D/.test(text.replace(/[.,]/g, '')) ? '= ' + show(answer) : '\u00a0')}</small><output aria-live="polite">{sum ? show(answer) : pretty(text) || '0'}</output></div>

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { activities, guideHash, guides, lessonHash, vocab, vocabKey } from '../data.js'
 import { useStore } from '../store.jsx'
+import { CalculatorButton } from '../parts/Calculator.jsx'
 import Activity, { MatchRound } from '../parts/Activity.jsx'
 import { Climate, Lines } from '../parts/Chart.jsx'
 import { Rich, Table } from '../parts/Text.jsx'
@@ -66,9 +67,10 @@ export default function Guide({ id, part, lesson }) {
     <div className="tabs" role="group" aria-label="Guide or vocab">{tabs.map(([k, t, note]) => <a key={k} href={'#' + base + (k && '-' + k)} aria-current={(part || '') === k ? 'page' : undefined}>{t}{note && <small>{note}</small>}</a>)}</div>
     {!part && <>
       <nav className="jump" aria-label="Lessons">{g.lessons.map(l => <a key={l.id} href={'#' + (M ? `${base}-${slug(l)}` : lessonHash(l.id))} onClick={() => show(slug(l))}>{!M && l.id + ' '}{l.title}</a>)}</nav>
+      <div className="helpers"><CalculatorButton /></div>
       {g.lessons.map(l => <section className="les" key={l.id} id={'lesson-' + slug(l)}><h2>{!M && l.id + ' '}{l.title}</h2>
         {l.b.map((b, i) => <Fragment key={i}><Block b={b} /></Fragment>)}
-        {SIM[`${id}/${l.id}`] && <p><a className="btn alt" href={'#' + SIM[`${id}/${l.id}`][0]}>{SIM[`${id}/${l.id}`][1]}</a></p>}</section>)}
+        {SIM[`${id}/${l.id}`] && <div className="btns"><a className="btn alt" href={'#' + SIM[`${id}/${l.id}`][0]}>{SIM[`${id}/${l.id}`][1]}</a><CalculatorButton /></div>}</section>)}
       <div className="next"><a className="btn" href={`#${base}-cards`}>Study the vocab</a>{!M && <a className="btn alt" href={`#quiz-${id}`}>Quiz me on this chapter</a>}</div></>}
     {part === 'words' && <WordList words={words} lessons={g.lessons} />}
     {part === 'cards' && <Cards key={id} words={words} />}

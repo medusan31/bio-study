@@ -12,13 +12,13 @@ import Quiz, { Review } from './pages/Quiz.jsx'
 import Students, { Student } from './pages/Students.jsx'
 import Crosswords, { Crossword } from './pages/Crosswords.jsx'
 import VocabQuiz from './pages/VocabQuiz.jsx'
-import Calculator from './parts/Calculator.jsx'
+import { CalculatorProvider } from './parts/Calculator.jsx'
 import Theme from './parts/Theme.jsx'
 import Sims, { Microscope, PeriodicTable, Population, Pyramid } from './pages/Sims.jsx'
 
 const PARTS = ['words', 'cards', 'match']
 
-// Pages that can have math on them.
+// Pages that can have math on them. The calculator closes on any other page.
 const MATH = /^(quiz|review-|sim-pyramid|sim-population|(chapter-\d|microscope)(?!.*-(words|cards|match)$))/
 
 /** Turns the part of the address after # into [page, title, menu item]. */
@@ -87,8 +87,7 @@ function App() {
       <nav aria-label="Main">{link('home', 'Home')}{link('quiz', 'Quiz')}{link('guides', 'Guides')}{link('sims', 'Simulators')}{state?.user?.teacher ? link('students', 'Students') : link('progress', 'Progress')}</nav><Theme /><div className="me">{SIGN_IN && link('account', state?.user ? state.user.nick : 'Sign in')}</div></div></header>
     {problem && <div className="problem" role="alert"><div className="w"><p>{problem}</p><button className="link" onClick={dismiss}>Close</button></div></div>}
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
-    <div id="main" ref={box} tabIndex="-1">{state ? <Guard key={view}>{page}</Guard> : <p className="w">Loading…</p>}</div>
-    {state && MATH.test(hash) && <Calculator />}
+    <div id="main" ref={box} tabIndex="-1">{state ? <CalculatorProvider allowed={MATH.test(hash)}><Guard key={view}>{page}</Guard></CalculatorProvider> : <p className="w">Loading…</p>}</div>
     <footer><div className="w"><p>Biology practice for Chapters 2 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p></div></footer></>
 }
 

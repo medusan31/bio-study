@@ -1,3 +1,4 @@
+import { CalculatorButton } from '../parts/Calculator.jsx'
 import { memo, useMemo, useState } from 'react'
 import { Lines } from '../parts/Chart.jsx'
 import Elements from '../parts/Elements.jsx'
@@ -35,6 +36,7 @@ export function Population() {
     : s.event === 'storm' ? `The storm in generation 25 kills 70% of the population, whatever its size. By generation 50 there are ${end.toLocaleString()} individuals.`
       : `Habitat loss in generation 25 cuts the carrying capacity from ${s.k.toLocaleString()} to ${K.toLocaleString()}. By generation 50 there are ${end.toLocaleString()} individuals.`
   return <main className="w"><h1>Population growth</h1><p className="lead">See how the same species grows with limits and without them.</p>
+    <div className="helpers"><CalculatorButton /></div>
     <div className="sim"><div><Lines x="Generation" y="Individuals" max={top} height={360} mark={{ y: s.k, name: `Carrying capacity${s.event === 'loss' ? ' at the start' : ''}: ${s.k.toLocaleString()}` }} series={[{ name: 'With limits (logistic)', pts: real }, { name: 'Without limits (exponential)', pts: shown, dash: 1 }]} label={story} /><p className="finding" role="status">{story}</p></div>
       <div className="controls"><Slider label="Starting population" min="2" max="1000" step="2" value={s.n} onChange={up('n')} />
         <Slider label="Growth rate each generation" min="0.05" max="1" step="0.05" value={s.r} show={Math.round(s.r * 100) + '%'} onChange={up('r')} />
@@ -73,7 +75,7 @@ function Practice() {
   return <section className="act"><h2 className="act-title">Practice the math{n[1] > 0 && <span className="done">{n[0]} of {n[1]} correct</span>}</h2><p>{p.text}</p>
     <label className="typed">Your answer in {p.want}<input inputMode="decimal" value={v} disabled={done} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && check()} autoComplete="off" /></label>
     {done && <div className={'ch ' + (ok ? 'ok' : 'no')} role="status"><b>{ok ? 'Correct' : `Not quite. The answer is ${fmt(p.answer)} ${p.want}.`}</b><p>{p.up ? 'Going up' : 'Going back down'} {p.steps} level{p.steps > 1 ? 's' : ''} means you {p.up ? 'divide' : 'multiply'} by 10 {p.steps > 1 ? `${p.steps} times` : 'once'}: {fmt(p.amount)} {p.given} becomes {fmt(p.middle)} {p.given}.{p.given !== p.want && ` Then change the units: ${fmt(p.middle)} ${p.given} is ${fmt(p.answer)} ${p.want}.`} Remember that 1 MJ = 1,000 kJ and 1 kJ = 1,000 J.</p></div>}
-    <div className="btns">{done ? <button className="btn" onClick={() => { setP(makeProblem()); setV(''); setDone(false) }}>New problem</button> : <button className="btn" disabled={!v.trim()} onClick={check}>Check</button>}</div></section>
+    <div className="btns">{done ? <button className="btn" onClick={() => { setP(makeProblem()); setV(''); setDone(false) }}>New problem</button> : <button className="btn" disabled={!v.trim()} onClick={check}>Check</button>}<span className="helpers"><CalculatorButton /></span></div></section>
 }
 
 export function Pyramid() {

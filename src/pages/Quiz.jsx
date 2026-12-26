@@ -3,6 +3,7 @@ import { grade } from '../../shared/grade.js'
 import { message, pickQuiz, retryItem, skillStats } from '../../shared/quiz.js'
 import { chapters, lessonHash, question, questions, skill, skills, terms } from '../data.js'
 import { local, useStore } from '../store.jsx'
+import { CalculatorButton } from '../parts/Calculator.jsx'
 import { TableButton } from '../parts/Elements.jsx'
 import { Ask, Explained, Similar } from '../parts/Question.jsx'
 
@@ -28,8 +29,8 @@ export default function Quiz({ chapter, weakOnly, fresh }) {
 
 function Setup({ chapter, weakOnly, weak, start, old, resume }) {
   const [from, setFrom] = useState(weakOnly ? 'weak' : 'chapters'), [chs, setChs] = useState(chapter ? [chapter] : chapters.map(c => c.id)), [want, setWant] = useState('10')
-  const [instant, setInstant] = useState(() => local.get('biology-instant', false))
-  const ids = weak.map(w => w.id), pool = questions.filter(q => from === 'weak' ? ids.includes(q.skill) : chs.includes(String(q.ch)))
+  const [instant, setInstant] = useState(() => local.get('biology-instant', false)), [words, setWords] = useState(() => local.get('biology-vocab', true))
+  const ids = weak.map(w => w.id), pool = questions.filter(q => words || q.type !== 'vocab').filter(q => from === 'weak' ? ids.includes(q.skill) : chs.includes(String(q.ch)))
   const n = Math.min(pool.length, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([5, 10, 20, 40, pool.length])].filter(x => x <= pool.length && x > 0)
   return <main className="w narrow"><h1>Set up a quiz</h1>
     {old && <p className="notice">You have an unfinished quiz. <button className="link" onClick={resume}>Continue it</button></p>}
@@ -38,6 +39,8 @@ function Setup({ chapter, weakOnly, weak, start, old, resume }) {
     {from === 'weak' ? <ul className="plain">{weak.map(w => <li key={w.id}>{w.name}</li>)}</ul>
       : <fieldset><legend>Chapters</legend>{chapters.map(c => <label className="ck" key={c.id}><input type="checkbox" checked={chs.includes(c.id)} onChange={e => setChs(e.target.checked ? [...chs, c.id] : chs.filter(x => x !== c.id))} /><span>{c.id}. {c.title}</span></label>)}
         <button className="link" onClick={() => setChs(chs.length === chapters.length ? [] : chapters.map(c => c.id))}>{chs.length === chapters.length ? 'Clear all' : 'Choose all'}</button></fieldset>}
+    <fieldset><legend>Vocab questions</legend><label className="ck"><input type="checkbox" checked={words} onChange={e => { setWords(e.target.checked); local.set('biology-vocab', e.target.checked) }} /><span>Include questions where you type a vocab word</span></label>
+      <p className="hint">For vocab only, take the <a href="#vocab-quiz">vocab quiz</a>.</p></fieldset>
     <fieldset><legend>How many questions?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === pool.length ? `All ${p}` : p}</button>)}
       <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={pool.length || 1} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>
     <label className="ck"><input type="checkbox" checked={instant} onChange={e => { setInstant(e.target.checked); local.set('biology-instant', e.target.checked) }} /><span>Show the answer and explanations after each question</span></label>
@@ -62,7 +65,8 @@ function Run({ run, setRun, finish, quit }) {
     {isChecked ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} />{!ok && <Similar key={item.id} q={q} used={items.map(i => i.id)} link />}</> : <Ask item={item} onChange={set} onEnter={instant ? check : last ? end : () => go(at + 1)} />}
     {ask === 'end' && <div className="notice" role="alert"><p>{blank} question{blank === 1 ? ' has' : 's have'} no answer. {blank === 1 ? 'It counts' : 'They count'} as wrong in your score.</p><div className="btns"><button className="btn" onClick={() => go(items.findIndex(i => i.a === null))}>Go to the first one</button><button className="btn alt" onClick={() => finish(items)}>Finish anyway</button></div></div>}
     <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Previous</button>}
-      {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}</div>{usesTable(item.id) && <TableButton key={item.id} about={q.q} />}</main>
+      {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}
+      <span className="helpers">{usesTable(item.id) && <TableButton key={item.id} about={q.q} />}<CalculatorButton /></span></div></main>
 }
 
 export function Ring({ pct }) {
@@ -80,7 +84,7 @@ export function Review({ t }) {
   return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(right === items.length ? 100 : Math.min(pct, 99))}</h1><p className="lead">{right} of {items.length} correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>Retry missed questions</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
     {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
     <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button></div></div>
+    <div className="helpers">{items.some(i => usesTable(i.id)) && <TableButton />}<CalculatorButton /></div>
     {items.map((it, n) => (all === 'all' || !it.ok) && <article className="q" key={it.id}><p className="meta">Question {n + 1}. {skill[question[it.id].skill].name}</p><p className={'verdict ' + (it.ok ? 'good' : 'bad')}>{it.ok ? 'Correct' : it.a === null ? 'No answer' : 'Not quite'}</p><Explained item={it} ok={it.ok} as="h3" /><div className="btns"><Similar q={question[it.id]} used={used} link={it.ok} />{!it.ok && <a className="btn alt" href={'#' + lessonHash(skill[question[it.id].skill].lesson)}>Read this in the study guide</a>}</div></article>)}
-    {items.some(i => usesTable(i.id)) && <TableButton />}
   </main>
 }

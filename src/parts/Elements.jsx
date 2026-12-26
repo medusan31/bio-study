@@ -78,13 +78,12 @@ export default function Elements() {
     <Table inset={!find && <Summary e={on} />} pick={find ? guess : setOn} on={find ? (won ? goal : null) : on} kind={kind} setKind={setKind} marks={find ? { ...(miss && { [miss.z]: 'missed' }) } : undefined}>{!find && <Facts e={on} />}</Table><Notes /></div>
 }
 
-/** The reference table on quiz questions, opened the same way as the calculator. */
+/** The reference table on quiz questions. */
 export function TableButton({ about }) {
   const [open, setOpen] = useState(false), box = useRef(), opener = useRef()
   useEffect(() => { if (open) box.current?.focus({ preventScroll: true }) }, [open])
-  const close = () => { setOpen(false); setTimeout(() => opener.current?.focus({ preventScroll: true })) }
-  if (!open) return <button ref={opener} className="btn table-open" onClick={() => setOpen(true)}>Periodic table</button>
-  return <section className="table-pop" ref={box} tabIndex="-1" role="dialog" aria-label="Periodic table" onKeyDown={e => e.key === 'Escape' && close()}>
+  const close = () => { setOpen(false); opener.current?.focus({ preventScroll: true }) }
+  return <><button ref={opener} className="btn alt table-open" aria-expanded={open} onClick={() => setOpen(!open)}>Periodic table</button>{open && <section className="table-pop" ref={box} tabIndex="-1" role="dialog" aria-label="Periodic table" onKeyDown={e => e.key === 'Escape' && close()}>
     <div className="bar"><b>Periodic table</b><button className="link" onClick={close}>Close</button></div>
-    {about && <p className="about">{about}</p>}<Table /><p className="hint">Rings = period. Valence electrons = Roman numeral. Counting the middle metals as III is a class shortcut. Exceptions: hydrogen is a nonmetal, and helium has 2 valence electrons.</p></section>
+    {about && <p className="about">{about}</p>}<Table /><p className="hint">Rings = period. Valence electrons = Roman numeral. Counting the middle metals as III is a class shortcut. Exceptions: hydrogen is a nonmetal, and helium has 2 valence electrons.</p></section>}</>
 }
