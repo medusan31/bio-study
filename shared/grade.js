@@ -91,8 +91,8 @@ export function gradeShort(q, input, terms = []) {
  * multiple choice shown without its choices, or the list of options in order. */
 export function grade(q, a, terms) {
   if (a === null || a === undefined || a === '') return { ok: false }
-  // Ordering questions list their options in the right order. Every place has to be right.
-  if (q.type === 'order') return { ok: Array.isArray(a) && a.length === q.options.length && a.every((x, i) => x === i) }
+  // Ordering and matching questions list their options in the right order. Every place has to be right.
+  if (q.type === 'order' || q.type === 'match') return { ok: Array.isArray(a) && a.length === q.options.length && a.every((x, i) => x === i) }
   if (q.type === 'mc' && typeof a === 'string') return gradeShort(q, a, terms)
   return q.type === 'mc' ? { ok: !!q.options[a]?.correct } : gradeTyped(q, a, terms)
 }

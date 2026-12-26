@@ -27,6 +27,19 @@ function Arrange({ q, item, onChange }) {
     {placed.some(x => x !== null) && <button className="link" onClick={() => { save(placed.map(() => null)); setSaid('All species were taken back.') }}>Start over</button>}</>
 }
 
+/** Match each term on the left to a choice. Like ordering, it counts once every row is filled. Picking a choice that is used moves it. */
+function Match({ q, item, onChange }) {
+  const placed = item.a || item.part || q.options.map(() => null)
+  const set = (row, v) => { const p = placed.map((x, i) => i === row ? v : x === v ? null : x); onChange(p.includes(null) ? null : p, p) }
+  return <><p className="hint">Each choice is used once.</p><div className="matches">{q.options.map((o, row) => <label key={row} className="row"><b>{o.left}</b>
+    <select value={placed[row] ?? ''} onChange={e => set(row, e.target.value === '' ? null : +e.target.value)}><option value="">Choose…</option>{item.order.map(i => <option key={i} value={i}>{q.options[i].text}</option>)}</select></label>)}</div></>
+}
+
+/** The right matches, with what the student chose for each. */
+const Matched = ({ q, item }) => <>{q.options.map((o, i) => { const mine = item.a && item.a[i] === i
+  return <div key={i} className={'ch ' + (mine ? 'ok' : item.a ? 'no' : '')}><b>{o.left}: {o.text}</b>{item.a && <span className="tag">{mine ? 'You got this one' : `You chose “${q.options[item.a[i]].text}”`}</span>}<p>{o.why}</p></div> })}
+  <div className="ch"><b>What to remember</b><p>{q.why}</p></div></>
+
 const times = x => x < 10 ? Math.round(x) : Math.round(x / 5) * 5
 /** The right chain from bottom to top, with what the student put at each level. */
 function Chain({ q, item, ok }) {
@@ -46,6 +59,7 @@ const Prompt = ({ q, as: As = 'h2' }) => <>{As && <As className="ask">{q.q}</As>
 export function Ask({ item, onChange, onEnter, as }) {
   const q = question[item.id]
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Arrange q={q} item={item} onChange={onChange} /></>
+  if (q.type === 'match') return <><Prompt q={q} as={as} /><Match q={q} item={item} onChange={onChange} /></>
   const many = q.key ? q.answers[0].split(/[ -]/).length : 1
   return <>{q.key && <p className="hint">Which word or term has this meaning?</p>}<Prompt q={q} as={as} />{q.type === 'mc' && !item.typed
     ? <div role="radiogroup" aria-label="Answer choices">{item.order.map((i, n) => <button key={i} role="radio" aria-checked={item.a === i} className={'opt' + (item.a === i ? ' on' : '')} onClick={() => onChange(i)}><b>{'ABCD'[n]}</b>{q.options[i].text}</button>)}</div>
@@ -65,6 +79,7 @@ function Typed({ q, a }) {
 export function Explained({ item, ok, as }) {
   const q = question[item.id]
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Chain q={q} item={item} ok={ok} /></>
+  if (q.type === 'match') return <><Prompt q={q} as={as} /><Matched q={q} item={item} /></>
   if (item.typed) return <><Prompt q={q} as={as} /><Typed q={q} a={item.a} /></>
   if (q.type === 'mc') return <><Prompt q={q} as={as} />{item.order.map((i, n) => {
     const o = q.options[i], mine = item.a === i
@@ -74,7 +89,7 @@ export function Explained({ item, ok, as }) {
   const typo = ok && gradeTyped(q, item.a, terms).typo
   return <><Prompt q={q} as={as} />
     {!ok && <div className="ch no"><b>{item.a || 'No answer'}</b><span className="tag">Your answer</span></div>}
-    <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Why it's correct:</b> {q.why}</p></div>
+    <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Example:</b> {q.why}</p></div>
     {q.confused.map(c => <div className="ch" key={c.term}><b>Often confused with: {c.term}</b><p>{c.why}</p></div>)}</>
 }
 

@@ -27,7 +27,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 270)
+  assert.ok(Q.length >= 275)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -161,6 +161,7 @@ test('retrying a question moves the right answer to a different letter', () => {
     const last = makeItem(q), next = retryItem(q, last)
     assert.equal(next.a, null)
     if (q.type === 'order') { assert.notDeepEqual(next.order, last.order); assert.deepEqual([...next.order].sort(), [0, 1, 2, 3, 4]); continue }
+    if (q.type === 'match') { assert.notDeepEqual(next.order, last.order); assert.deepEqual([...next.order].sort(), [0, 1, 2, 3]); assert.ok(grade(q, [0, 1, 2, 3]).ok && !grade(q, [1, 0, 2, 3]).ok && !grade(q, null).ok); assert.ok(q.why && q.options.every(o => o.left && o.text && o.why)); continue }
     if (q.type !== 'mc' || next.typed) { assert.equal(next.order, null); continue }
     assert.deepEqual([...next.order].sort(), q.options.map((_, i) => i))
     const right = q.options.findIndex(o => o.correct)
@@ -223,7 +224,7 @@ test('questions asked without their choices accept fair answers', () => {
   for (const [id, list] of Object.entries(wrong)) for (const a of list) assert.equal(grade(short[id], a, terms).ok, false, `${id}: ${a}`)
 })
 test('typing any of the choices is graded like choosing it', () => {
-  assert.equal(Object.keys(short).length, 46)
+  assert.equal(Object.keys(short).length, 47)
   for (const q of Object.values(short)) q.options.forEach((o, i) => {
     const g = gradeShort(q, o.text, terms); assert.equal(g.ok, !!o.correct, `${q.id}: ${o.text}`)
     if (q.typed.as !== 'number' || readNumber(o.text, q.typed.unit) !== null) assert.equal(g.choice, i, `${q.id}: ${o.text}`)
@@ -237,10 +238,10 @@ const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v =
 test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
   const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
-  assert.deepEqual(limits, { 2: 54, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 164 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
+  assert.deepEqual(limits, { 2: 59, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 164 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
   assert.equal(sum(POOL), 264); assert.ok(Math.abs(POOL.V / 264 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
   let p = planPool(10, POOL, BANK); assert.equal(p.size, 264); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
-  assert.equal(planPool(999, limits, BANK).size, 416); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 416)
+  assert.equal(planPool(999, limits, BANK).size, 421); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 421)
   p = planPool(10, off, BANK); assert.equal(p.size, 0); assert.equal(sum(p.quiz), 0)
   p = planPool(10, { ...off, V: 30 }, BANK); assert.equal(p.size, 30); assert.equal(p.quiz.V, 10)
   p = planPool(500, { ...off, 3: 10, V: 164 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
@@ -270,4 +271,14 @@ test('choices that are labels stay in order', () => {
   assert.equal(labels.length, 7); for (const q of labels) assert.ok(q.inOrder, q.id)
   for (const q of Q.filter(q => q.inOrder)) for (let i = 0; i < 20; i++) { const names = makeItem(q).order.map(n => q.options[n].text), again = retryItem(q, makeItem(q)).order.map(n => q.options[n].text); assert.deepEqual(names, [...names].sort()); assert.deepEqual(again, names) }
   assert.deepEqual(makeItem(Q.find(q => q.id === 'rates-2')).order.map(n => Q.find(q => q.id === 'rates-2').options[n].text), ['Population 1', 'Population 2', 'Population 3', 'Population 4'])
+})
+
+test('every vocab question has an example that names the word and says why it fits', () => {
+  const stem = s => s.toLowerCase().slice(0, 5)
+  for (const v of V.filter(v => v.ch !== 'M')) {
+    assert.ok(v.ex && /[.!]$/.test(v.ex), v.term)
+    assert.ok(plain(v).split('/').some(t => v.ex.toLowerCase().includes(stem(t.split(' ')[0]))), `${v.term}: ${v.ex}`)
+    assert.match(v.ex, /because/, v.term)
+  }
+  for (const q of Q.filter(q => q.type === 'vocab')) assert.match(q.why, /because/, q.id)
 })

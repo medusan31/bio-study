@@ -104,7 +104,7 @@ const STATES = { right: ['good', 'Correct'], fixed: ['good', 'Fixed'], missed: [
 const ICONS = { good: 'M4 12.5l5.5 5.5L20 7', bad: 'M6 6l12 12M18 6L6 18', unanswered: 'M5 12h14' }
 
 /** What a student answered, in a few words. */
-const said = i => { const q = question[i.id]; return i.a === null ? 'skipped' : q.type === 'order' ? 'a different order' : typeof i.a === 'number' ? q.options[i.a].text : i.a }
+const said = i => { const q = question[i.id]; return i.a === null ? 'skipped' : q.type === 'order' ? 'a different order' : q.type === 'match' ? 'different matches' : typeof i.a === 'number' ? q.options[i.a].text : i.a }
 
 /** One question in the review. It opens to show the answers and explanations. */
 function Row({ row: { item, first, state }, n, used, open, toggle }) {

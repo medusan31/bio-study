@@ -6,7 +6,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
-| 2 | Chemistry of Life | 59 |
+| 2 | Chemistry of Life | 64 |
 | 3 | The Biosphere | 42 |
 | 4 | Ecosystems | 47 |
 | 5 | Populations | 41 |
@@ -15,9 +15,9 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 270 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 275 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
 - **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of the 164 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 264 questions, with a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
-- **Typed answers:** 46 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
+- **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
@@ -25,8 +25,9 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Crosswords:** two finals reviews and one for each chapter. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil and a timer. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
-- **Simulators:** population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
+- **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
 - **Ordering questions:** students put five species in order by trophic level, using how much of a chemical is in each one. The whole order has to be right to count. The review shows which levels were wrong and explains each one.
+- **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
 - **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
@@ -125,7 +126,7 @@ Questions are in `src/data/questions.json`. This is a multiple-choice question:
 }
 ```
 
-A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. A question with `"type": "order"` lists five `options` in the right order, lowest level first, each with a `value` to show, the `amount` in ppm and a `why`. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
+A question with `"type": "vocab"` is typed in. It has a list of accepted `answers`, a `why`, and a `confused` list of similar terms. A question with `"type": "order"` lists five `options` in the right order, lowest level first, each with a `value` to show, the `amount` in ppm and a `why`. A question with `"type": "match"` lists its `options` with the term in `left`, its match in `text` and a `why`. Every `skill` must be in `skills.json`. Don't reuse or change an `id`, because saved progress refers to it. Run `npm test` after editing.
 
 ### Change the vocab
 

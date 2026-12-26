@@ -2,12 +2,14 @@ import { CalculatorButton } from '../parts/Calculator.jsx'
 import { memo, useMemo, useState } from 'react'
 import { Lines } from '../parts/Chart.jsx'
 import Elements from '../parts/Elements.jsx'
+import { Builder, MacroChart, QuickQuestions } from '../parts/Macro.jsx'
 
 const Slider = ({ label, value, show, ...p }) => <label className="slide"><span>{label}<b>{show ?? value}</b></span><input type="range" value={value} {...p} onChange={e => p.onChange(+e.target.value)} /></label>
 const Ask = ({ q, children }) => <details><summary>{q}</summary><p>{children}</p></details>
 const Choice = ({ legend, value, options, onChange }) => <fieldset><legend>{legend}</legend><div className="bins big">{options.map(([k, t]) => <button key={k} aria-pressed={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{t}</button>)}</div></fieldset>
 
 export const SIMS = [
+  ['sim-macromolecules', 'Macromolecules', 'Join building blocks and watch the bonds form.'],
   ['sim-population', 'Population growth', 'Change the growth rate, the limits and the disasters.'],
   ['sim-pyramid', 'Energy pyramid', 'Follow energy up a food chain and practice the math.'],
   ['sim-microscope', 'Virtual microscope', 'Find, focus and center onion cells from 4× to 40×.'],
@@ -143,6 +145,13 @@ export function PeriodicTable() {
     <p><a className="btn alt" href="#chapter-2-1">Read about it in the study guide</a></p></main>
 }
 
+export function Macromolecules() {
+  return <main className="w"><h1>Macromolecules</h1><p className="lead">See what the four large molecules of life are made of. Join the pieces, and a water molecule leaves each time a bond forms.</p>
+    <Builder /><section><h2 className="band">The four types at a glance</h2><MacroChart /></section>
+    <QuickQuestions ids={['macro-7', 'macro-9', 'macro-10', 'macro-8', 'macro-11']} />
+    <p><a className="btn alt" href="#chapter-2-3">Read about it in the study guide</a></p></main>
+}
+
 export default function Sims() {
-  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows four">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
+  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows five">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
 }

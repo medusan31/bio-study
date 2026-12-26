@@ -14,7 +14,7 @@ import Crosswords, { Crossword } from './pages/Crosswords.jsx'
 import VocabQuiz from './pages/VocabQuiz.jsx'
 import { CalculatorProvider } from './parts/Calculator.jsx'
 import Theme from './parts/Theme.jsx'
-import Sims, { Microscope, PeriodicTable, Population, Pyramid } from './pages/Sims.jsx'
+import Sims, { Macromolecules, Microscope, PeriodicTable, Population, Pyramid } from './pages/Sims.jsx'
 
 const PARTS = ['words', 'cards', 'match']
 
@@ -41,6 +41,7 @@ function route(h) {
     case 'sim-population': return [<Population />, 'Population growth', 'sims']
     case 'sim-pyramid': return [<Pyramid />, 'Energy pyramid', 'sims']
     case 'sim-microscope': return [<Microscope />, 'Virtual microscope', 'sims']
+    case 'sim-macromolecules': return [<Macromolecules />, 'Macromolecules', 'sims']
     case 'sim-elements': return [<PeriodicTable />, 'Periodic table', 'sims']
     case 'progress': return [<Progress />, 'Progress', 'progress']
     case 'account': return [<Account />, 'Account', 'account']

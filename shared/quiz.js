@@ -4,23 +4,24 @@ export function shuffle(list, random = Math.random) {
   return a
 }
 
-// Ordering questions never start out already in order, forward or backward.
+// Ordering and matching questions never start out already in order, forward or backward.
 const sorted = o => o.every((x, i) => x === i) || o.every((x, i) => x === o.length - 1 - i)
 // How often a question with one short, clear answer is asked without its choices.
 export const TYPED = .3
 export function makeItem(q, random = Math.random) {
   if (q.typed && random() < TYPED) return { id: q.id, order: null, a: null, typed: true }
-  if (q.type !== 'mc' && q.type !== 'order') return { id: q.id, order: null, a: null }
+  const places = q.type === 'order' || q.type === 'match'
+  if (q.type !== 'mc' && !places) return { id: q.id, order: null, a: null }
   let order = shuffle(q.options.map((_, i) => i))
   // Choices like "Sample 1, Sample 2" always stay in order, because "A. Sample 2" is confusing.
   if (q.inOrder) order.sort((a, b) => q.options[a].text.localeCompare(q.options[b].text, 'en', { numeric: true }))
-  while (q.type === 'order' && sorted(order)) order = shuffle(order)
+  while (places && sorted(order)) order = shuffle(order)
   return { id: q.id, order, a: null }
 }
 
 /** The same question again, with the choices in a new order. In multiple choice, the right answer is never under the same letter as last time, unless the choices stay in order. */
 export function retryItem(q, last) {
-  if (q.type === 'order') { let item; do item = makeItem(q); while (last.order && String(item.order) === String(last.order)); return item }
+  if (q.type === 'order' || q.type === 'match') { let item; do item = makeItem(q); while (last.order && String(item.order) === String(last.order)); return item }
   const item = makeItem(q), at = order => order.findIndex(i => q.options[i].correct)
   while (!q.inOrder && item.order && last.order && at(item.order) === at(last.order)) item.order = shuffle(item.order)
   return item

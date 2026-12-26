@@ -17,7 +17,7 @@ const own = questions.filter(q => q.type === 'vocab'), taken = new Set()
 export const wordQuestions = vocab.filter(v => v.ch !== 'M').map(v => {
   const q = own.find(q => !taken.has(q.id) && q.answers.some(a => normalize(a) === normalize(plain(v))))
   if (q) { taken.add(q.id); return q }
-  return { id: 'word:' + keyOf(v), key: keyOf(v), ch: +v.ch, skill: 'word:' + v.lesson, type: 'vocab', q: v.def, answers: [plain(v), ...alsoRight(v)], why: v.tip, confused: [] }
+  return { id: 'word:' + keyOf(v), key: keyOf(v), ch: +v.ch, skill: 'word:' + v.lesson, type: 'vocab', q: v.def, answers: [plain(v), ...alsoRight(v)], why: v.ex, confused: [] }
 })
 /** The questions that aren't typed vocab. */
 export const mainQuestions = questions.filter(q => q.type !== 'vocab')
