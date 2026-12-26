@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gradeTyped, normalize } from '../../shared/grade.js'
 import { message, standing } from '../../shared/quiz.js'
-import { alsoRight, gradeVocab, isFinals, keyOf, pickVocab, plain } from '../../shared/vocab.js'
+import { alsoRight, both, gradeVocab, isFinals, keyOf, noTwins, pickVocab, plain } from '../../shared/vocab.js'
 import { chapters, guideHash, lessonName, word, wordTerms, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { Ring } from './Quiz.jsx'
@@ -29,8 +29,8 @@ export default function VocabQuiz() {
 function Setup({ start, known }) {
   const missed = words.filter(w => known[keyOf(w)] === 0)
   const [from, setFrom] = useState('finals'), [chs, setChs] = useState(CHOICES.map(c => c[0])), [want, setWant] = useState('20')
-  const pool = from === 'finals' ? FINALS : from === 'missed' ? missed : words.filter(w => chs.includes(w.ch))
-  const n = Math.min(pool.length, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([10, 20, 40, pool.length])].filter(x => x <= pool.length && x > 0)
+  const pool = from === 'finals' ? FINALS : from === 'missed' ? missed : words.filter(w => chs.includes(w.ch)), max = noTwins(pool).length
+  const n = Math.min(max, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([10, 20, 40, max])].filter(x => x <= max && x > 0)
   const by = missed.reduce((a, w) => ({ ...a, [w.lesson]: [...(a[w.lesson] || []), w] }), {})
   return <main className="w narrow"><h1>Vocab quiz</h1><p className="lead">Type the word for most meanings, and choose the meaning for the rest.</p>
     <fieldset><legend>Words from</legend><div className="bins big">{[['finals', 'Finals list'], ['chapters', 'Chapters I choose'], ['missed', `Words to review (${missed.length})`]].map(([k, t]) => <button key={k} aria-pressed={from === k} className={from === k ? 'on' : ''} disabled={k === 'missed' && !missed.length} onClick={() => setFrom(k)}>{t}</button>)}</div>
@@ -38,8 +38,8 @@ function Setup({ start, known }) {
     {from === 'chapters' && <fieldset><legend>Chapters</legend>{CHOICES.map(([id, t]) => <label className="ck" key={id}><input type="checkbox" checked={chs.includes(id)} onChange={e => setChs(e.target.checked ? [...chs, id] : chs.filter(x => x !== id))} /><span>{t}</span></label>)}
       <button className="link" onClick={() => setChs(chs.length === CHOICES.length ? [] : CHOICES.map(c => c[0]))}>{chs.length === CHOICES.length ? 'Clear all' : 'Choose all'}</button></fieldset>}
     {from === 'missed' && <ul className="plain">{Object.entries(by).map(([l, ws]) => <li key={l}><b>{lessonName[l]}:</b> {ws.map(plain).join(', ')}</li>)}</ul>}
-    <fieldset><legend>How many words?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === pool.length ? `All ${p}` : p}</button>)}
-      <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={pool.length || 1} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>
+    <fieldset><legend>How many words?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === max ? `All ${p}` : p}</button>)}
+      <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={max || 1} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>
     <button className="btn go" disabled={!pool.length} onClick={() => start(pool, n)}>{pool.length ? `Start ${n} word${n === 1 ? '' : 's'}` : 'Choose at least one chapter'}</button></main>
 }
 
@@ -53,7 +53,7 @@ function Run({ run, setRun, finish, quit }) {
   return <main className="w narrow"><div className="bar"><span>Word {at + 1} of {items.length}{' '}<small className="count">{answered.length} done</small></span><button className="link" onClick={() => setAsk(!ask)}>Stop here</button></div>
     <div className="track" aria-hidden="true"><i style={{ width: `${100 * answered.length / items.length}%` }} /></div>
     {ask && <div className="notice"><p>{answered.length ? `See your results for the ${answered.length} word${answered.length === 1 ? '' : 's'} you've done?` : 'Quit this quiz?'}</p><div className="btns"><button className="btn" onClick={() => setAsk(false)}>Keep going</button>{answered.length ? <button className="btn alt" onClick={() => finish(answered)}>See results</button> : <button className="btn alt" onClick={quit}>Quit</button>}</div></div>}
-    {item.options ? <><p className="meta">Choose the meaning</p><h1 className="ask">{plain(w)}</h1>
+    {item.options ? <><p className="meta">Choose the meaning</p><h1 className="ask">{both(w)}</h1>
       <div role="radiogroup" aria-label="Meanings">{item.options.map((k, n) => <button key={k} role="radio" aria-checked={item.a === k} disabled={shown} className={'opt' + (shown ? k === item.k ? ' ok' : k === item.a ? ' no' : '' : k === item.a ? ' on' : '')} onClick={() => set(k)}><b>{'ABCD'[n]}</b>{word[k].def}</button>)}</div></>
       : <><p className="meta">Type the word{count > 1 && ` (${count} words)`}</p><h1 className="ask">{w.def}</h1>
         {!shown && <label className="typed">Your answer<input ref={field} value={item.a ?? ''} maxLength="60" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck="false" onChange={e => set(e.target.value.trim() ? e.target.value : null)} onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (item.a?.trim() && !e.repeat) reveal() }} /><small>Small typos are okay here, but a crossword needs exact spelling.</small></label>}</>}
@@ -66,8 +66,8 @@ function Verdict({ item, w }) {
   const other = !ok && (item.options ? word[item.a] : words.find(x => said && [normalize(plain(x)), normalize(plain(x)) + 's'].includes(said)))
   const same = ok && !item.options && alsoRight(w).some(t => [normalize(t), normalize(t) + 's'].includes(said)), typo = ok && !item.options && gradeTyped({ answers: [plain(w), ...alsoRight(w)], confused: [] }, item.a, wordTerms).typo
   return <div role="status"><p className={'verdict ' + (ok ? 'good' : 'bad')}>{ok ? 'Correct' : 'Not quite'}</p>
-    {!item.options && (!ok || same || typo) && <p>{ok ? same ? 'That works too. The word on the list is ' : 'Check the spelling: ' : 'The word is '}<b>{plain(w)}</b>.</p>}
-    {other && <p>{item.options ? 'The meaning you chose is for ' : 'You typed '}<b>{plain(other)}</b>{item.options ? '.' : `, which means: ${other.def}`}</p>}</div>
+    {!item.options && (!ok || same || typo) && <p>{ok ? same ? 'That works too. The word on the list is ' : 'Check the spelling: ' : 'The word is '}<b>{both(w)}</b>.</p>}
+    {other && <p>{item.options ? 'The meaning you chose is for ' : 'You typed '}<b>{item.options ? both(other) : plain(other)}</b>{item.options ? '.' : `, which means: ${other.def}`}</p>}</div>
 }
 
 const marks = items => items.map(i => ({ id: i.k, a: i.a, ok: gradeVocab(i, word[i.k], wordTerms).ok }))

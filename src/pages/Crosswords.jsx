@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as cw from '../../shared/crossword.js'
 import { canCross, make } from '../../shared/layout.js'
 import { isFinals, letters, plain } from '../../shared/vocab.js'
@@ -14,7 +14,11 @@ const readSaved = who => { const s = local.get(SAVED, null); return s?.who === w
 const readAll = who => readSaved(who).puzzles
 const readMade = (who, id) => { const p = readSaved(who).made[id]; return p?.entries.length && p.entries.every(e => word[e.k]) ? p : null }
 /** Save a new puzzle in place of the last one, with no letters filled in. */
-const saveMade = (who, p) => { const s = readSaved(who), { [p.id]: _, ...puzzles } = s.puzzles; local.set(SAVED, { ...s, puzzles, made: { ...s.made, [p.id]: p } }); return p }
+const saveMade = (who, p) => {
+  // Fewer than three words isn't a puzzle, so keep the student's last one.
+  if (p.entries.length < 3) return null
+  const s = readSaved(who), { [p.id]: _, ...puzzles } = s.puzzles; local.set(SAVED, { ...s, puzzles, made: { ...s.made, [p.id]: p } }); return p
+}
 const name = p => MADE[p.id] || `Chapter ${p.id}: ${p.title}`
 const hasLetters = g => Object.values(g?.fill || {}).some(Boolean)
 
@@ -24,7 +28,7 @@ const usable = words.filter(canCross), onList = new Set(words.filter(isFinals).m
 const finals = usable.filter(w => isFinals(w) || !onList.has(w.ch))
 // The same number of words from each chapter, so no chapter takes over.
 const EVEN = Object.fromEntries([...new Set(finals.map(w => w.ch))].map(ch => [ch, Math.min(...[...new Set(finals.map(w => w.ch))].map(c => finals.filter(w => w.ch === c).length))]))
-const makeFinals = who => saveMade(who, { id: 'finals', ...make(finals, EVEN, 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) })
+const makeFinals = who => saveMade(who, { id: 'finals', want: 14, ...make(finals, EVEN, 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) })
 
 // The custom crossword's word pool.
 const POOL = { 1: 4, 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10 }, PARTS = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
@@ -32,6 +36,8 @@ const LIMITS = Object.fromEntries(PARTS.map(([id]) => [id, usable.filter(w => w.
 const readSetup = () => { const s = local.get('biology-crossword-pool', null); return s && PARTS.every(([k]) => Number.isInteger(s.pool?.[k]) && s.pool[k] >= 0 && s.pool[k] <= LIMITS[k]) && COUNTS.includes(s.want) ? s : { pool: POOL, want: 12, bank: false } }
 const makeCustom = (who, { pool, want, bank }) => saveMade(who, { id: 'custom', want, bank, ...make(usable, pool, want, { old: readMade(who, 'custom')?.entries.map(e => e.k) }) })
 const sizes = w => `(${plain(w).split(/[ -]/).map(x => x.length).join(', ')})`
+/** The chapter a word is from. A puzzle with only one chapter doesn't need it. */
+const Tag = ({ w, b }) => b.entries.some(e => e.w.ch !== w.ch) && <small className="from">(Ch. {w.ch})</small>
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export default function Crosswords() {
@@ -46,7 +52,7 @@ export function Crossword({ id }) {
   const { state } = useStore(), who = state.user?.uid || '', kind = id.startsWith('finals') ? 'finals' : id
   const [made, setMade] = useState(() => MADE[kind] ? readMade(who, kind) || (kind === 'finals' ? makeFinals(who) : null) : null), [turn, setTurn] = useState(0)
   if (kind === 'setup' || (kind === 'custom' && !made)) return <Setup who={who} ready={p => { if (kind === 'custom') setMade(p); else location.hash = 'crossword-custom' }} />
-  if (made) return <Puzzle key={turn} p={made} fresh={() => { setMade(kind === 'finals' ? makeFinals(who) : makeCustom(who, readSetup())); setTurn(turn + 1) }} />
+  if (made) return <Puzzle key={turn} p={made} fresh={() => { const p = kind === 'finals' ? makeFinals(who) : makeCustom(who, readSetup()); if (!p) { location.hash = 'crossword-setup'; return } setMade(p); setTurn(turn + 1) }} />
   const p = crosswords.find(c => c.id === id)
   return p ? <Puzzle p={p} /> : <main className="w narrow"><h1>That crossword isn't here</h1><a className="btn" href="#crosswords">See all crosswords</a></main>
 }
@@ -54,7 +60,7 @@ export function Crossword({ id }) {
 function Setup({ who, ready }) {
   const [setup, setAll] = useState(readSetup), { pool, want, bank } = setup, old = readSaved(who).puzzles.custom, total = PARTS.reduce((n, [k]) => n + pool[k], 0), [short, setShort] = useState(false)
   const set = x => { const next = { ...setup, ...x }; setAll(next); local.set('biology-crossword-pool', next); setShort(false) }, same = p => PARTS.every(([k]) => p[k] === pool[k])
-  const go = () => { const p = makeCustom(who, setup); if (p.entries.length < 3) return setShort(true); ready(p) }
+  const go = () => { const p = makeCustom(who, setup); if (!p) return setShort(true); ready(p) }
   return <main className="w narrow"><h1>Custom crossword</h1><p className="lead">Choose which chapters the words come from. Each puzzle is new.</p>
     {readMade(who, 'custom') && hasLetters(old) && !old.done && <div className="notice"><p>You have a custom crossword in progress. Making a new one replaces it.</p><a className="btn" href="#crossword-custom">Continue it</a></div>}
     <fieldset><legend>Word pool: {total}</legend><p className="hint">Each slider sets how many random words from that chapter go into the pool. <span className="key" /> marks the default.</p>
@@ -88,6 +94,16 @@ function Popup({ title, children, close }) {
   const box = useRef()
   useEffect(() => { const d = box.current; d.showModal(); return () => d.close() }, [])
   return <dialog ref={box} className="popup" aria-label={title} onCancel={e => { e.preventDefault(); close() }}><h2>{title}</h2>{children}</dialog>
+}
+
+/** The current clue. Long ones get smaller letters, so the letter count and chapter at the end always show. */
+function Clue({ children, id }) {
+  const span = useRef()
+  useLayoutEffect(() => {
+    const fit = () => { const el = span.current; let size = 16; do el.style.fontSize = size + 'px'; while (el.scrollHeight > el.parentElement.clientHeight - 4 && (size -= .5) >= 11) }
+    fit(); const ro = new ResizeObserver(fit); ro.observe(span.current.parentElement); return () => ro.disconnect()
+  }, [id])
+  return <span ref={span}>{children}</span>
 }
 
 function Puzzle({ p, fresh }) {
@@ -147,6 +163,18 @@ function Puzzle({ p, fresh }) {
     if (e.key === 'Escape') { e.preventDefault(); document.querySelector('.tools-x button')?.focus() }
     else if (move) { e.preventDefault(); act(move) }
   }
+  // Typing goes to the highlighted word wherever the student last clicked. Tab, Enter and Space keep working on buttons.
+  const anywhere = e => {
+    const el = e.target
+    if (e.defaultPrevented || board.current.contains(el) || document.querySelector('dialog[open], .menu [aria-expanded=true]') || (el.matches?.('input:not([type=checkbox]), textarea, select') || el.isContentEditable)) return
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^([a-z]|Arrow(Left|Right|Up|Down)|Backspace|Delete)$/i.test(e.key)) return
+    key(e); sit()
+    const r = board.current.querySelector('.here').getBoundingClientRect()
+    if (r.top < 0 || r.bottom > innerHeight) board.current.querySelector('.here').scrollIntoView({ block: 'center' })
+  }
+  const listen = useRef(anywhere)
+  useEffect(() => { listen.current = anywhere })
+  useEffect(() => { const f = e => listen.current(e); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
   const help = (label, fn) => <button onClick={() => { act(fn); sit() }}>{label}</button>
   const go = i => { act(x => cw.openClue(b, x, i)); sit() }
   const typed = new Set(b.entries.map(e => e.keys.map(k => g.fill[k] || '_').join('')))
@@ -156,10 +184,10 @@ function Puzzle({ p, fresh }) {
   const pause = on => { setPaused(on); if (!on) sit() }
 
   const clue = <div className="clue noprint"><button aria-label="Previous clue" onClick={() => { act(x => cw.nextClue(b, x, -1)); sit() }}>‹</button>
-    <button className="say" aria-label="Switch between across and down" onClick={() => { act(x => cw.toggle(b, x)); sit() }}><b>{now.n}{now.dir === 'down' ? 'D' : 'A'}</b><span>{now.w.def} {sizes(now.w)}</span></button>
+    <button className="say" aria-label="Switch between across and down" onClick={() => { act(x => cw.toggle(b, x)); sit() }}><b>{now.n}{now.dir === 'down' ? 'D' : 'A'}</b><Clue id={now.i}>{now.w.def} {sizes(now.w)} <Tag w={now.w} b={b} /></Clue></button>
     <button aria-label="Next clue" onClick={() => { act(x => cw.nextClue(b, x, 1)); sit() }}>›</button></div>
   const clues = dir => <section><h2>{dir === 'down' ? 'Down' : 'Across'}</h2><ol className="ord clues" ref={el => { lists.current[dir] = el }}>{b.entries.filter(e => e.dir === dir).map(e =>
-    <li key={e.i} data-i={e.i} className={(now === e ? 'now' : cross === e ? 'also' : '') + (e.keys.every(k => g.fill[k]) ? ' full' : '')}><button aria-current={now === e ? 'true' : undefined} onClick={() => go(e.i)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)}</span></button></li>)}</ol></section>
+    <li key={e.i} data-i={e.i} className={(now === e ? 'now' : cross === e ? 'also' : '') + (e.keys.every(k => g.fill[k]) ? ' full' : '')}><button aria-current={now === e ? 'true' : undefined} onClick={() => go(e.i)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)} <Tag w={e.w} b={b} /></span></button></li>)}</ol></section>
   const mark = { right: ', checked and right', wrong: ', wrong', shown: ', revealed' }
 
   return <main className={'w cross' + (touch ? ' touch' : '')}><div className="cross-top"><a className="noprint" href="#crosswords">All crosswords</a>{fresh && <button className="link noprint" onClick={askFresh}>New puzzle</button>}{p.id === 'custom' && <a className="noprint" href="#crossword-setup">Change the words</a>}<h1>{name(p)}</h1></div>
@@ -180,6 +208,7 @@ function Puzzle({ p, fresh }) {
               <text className="let" x={x + SIZE / 2} y={y + 30.5}>{g.fill[c.k]}</text>{m === 'wrong' && <path className="slash" d={`M${x + 1} ${y + SIZE - 1}L${x + SIZE - 1} ${y + 1}`} />}</g> })}</svg></div>
       <p id="square" className="sr" aria-live="polite">{`${now.n} ${now.dir}, letter ${now.keys.indexOf(g.at.k) + 1} of ${now.keys.length}, ${g.fill[g.at.k] || 'blank'}${mark[g.marks[g.at.k]] || ''}. ${now.w.def}`}</p>
       {!touch && <p className="hint noprint">Tab goes to the next clue. Space or an arrow key changes direction. Esc leaves the grid.</p>}
+      {p.want > p.entries.length && <p className="hint noprint">This puzzle has {p.entries.length} words instead of {p.want}, because no more would fit together.</p>}
       {bank && <section className="bank"><h2>Word bank</h2><p>{[...b.entries].sort((x, y) => plain(x.w).localeCompare(plain(y.w))).map(e => <span key={e.i} className={typed.has(letters(e.w)) ? 'used' : ''}>{plain(e.w)}</span>)}</p></section>}</div>
       <div className="lists">{clues('across')}{clues('down')}</div></div>
     {touch && <div className="kb noprint">{clue}{!g.done && ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => <div className="kb-row" key={r}>{[...r].map(c => <button key={c} onClick={() => act(x => cw.type(b, x, c))}>{c}</button>)}{i === 2 && <button className="big" aria-label="Delete" onClick={() => act(x => cw.erase(b, x))}>⌫</button>}</div>)}</div>}

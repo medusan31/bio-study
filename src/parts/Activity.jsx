@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store.jsx'
 import { Rich } from './Text.jsx'
+import { both } from '../../shared/vocab.js'
 
 // Same shuffled order every visit, so saved answers still line up with what the student saw.
 export function steady(list, seed) {
@@ -100,8 +101,8 @@ export function MatchRound({ words, onDone }) {
     if (d.term === on) { setWon([...won, on]); setOn(null); setMiss(null) } else { setMiss(d.term); setMisses(misses + 1) }
   }
   const over = won.length === words.length
-  return <><p role="status" className="hint">{over ? (misses ? `All matched, with ${misses} ${misses === 1 ? 'miss' : 'misses'}.` : 'All matched with no misses.') : miss ? 'Not that one. Try another meaning.' : on ? `Now choose the meaning of “${on}.”` : 'Choose a word, then its meaning.'}</p>
-    <div className="pairs"><div>{words.map(w => <button key={w.term} className={'opt word ' + (won.includes(w.term) ? 'ok' : on === w.term ? 'on' : '')} aria-pressed={on === w.term} disabled={won.includes(w.term)} onClick={() => { setOn(w.term); setMiss(null) }}>{w.term}</button>)}</div>
+  return <><p role="status" className="hint">{over ? (misses ? `All matched, with ${misses} ${misses === 1 ? 'miss' : 'misses'}.` : 'All matched with no misses.') : miss ? 'Not that one. Try another meaning.' : on ? `Now choose the meaning of “${both({ term: on })}.”` : 'Choose a word, then its meaning.'}</p>
+    <div className="pairs"><div>{words.map(w => <button key={w.term} className={'opt word ' + (won.includes(w.term) ? 'ok' : on === w.term ? 'on' : '')} aria-pressed={on === w.term} disabled={won.includes(w.term)} onClick={() => { setOn(w.term); setMiss(null) }}>{both(w)}</button>)}</div>
       <div>{defs.map(d => <button key={d.term} className={'opt ' + (won.includes(d.term) ? 'ok' : miss === d.term ? 'no' : '')} disabled={won.includes(d.term)} onClick={() => guess(d)}>{d.def}</button>)}</div></div>
     {over && <button className="btn" onClick={onDone}>New round</button>}</>
 }

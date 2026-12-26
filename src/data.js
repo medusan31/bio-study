@@ -4,7 +4,7 @@ import questions from './data/questions.json'
 import skills from './data/skills.json'
 import vocab from './data/vocab.json'
 import crosswords from './data/crosswords.json'
-import { alsoRight, keyOf, plain } from '../shared/vocab.js'
+import { TWINS, alsoRight, keyOf, plain } from '../shared/vocab.js'
 import { normalize } from '../shared/grade.js'
 
 export { crosswords, guides, questions, skills, vocab }
@@ -13,15 +13,19 @@ export const terms = vocab.map(v => v.term)
 
 // Every word in the vocab bank for Chapters 1 to 7 can be a quiz question. Words that already have a question of their own use that one.
 const own = questions.filter(q => q.type === 'vocab'), taken = new Set()
-export const wordQuestions = vocab.filter(v => v.ch !== 'M').map(v => {
+const everyWord = vocab.filter(v => v.ch !== 'M').map(v => {
   const q = own.find(q => !taken.has(q.id) && q.answers.some(a => normalize(a) === normalize(plain(v))))
   if (q) { taken.add(q.id); return q }
-  return { id: 'word:' + keyOf(v), key: keyOf(v), ch: +v.ch, skill: 'word:' + v.lesson, type: 'vocab', q: v.def, answers: [plain(v), ...alsoRight(v)], why: v.ex, confused: [] }
+  return { id: 'word:' + keyOf(v), key: keyOf(v), ch: +v.ch, skill: 'word:' + v.lesson, type: 'vocab', twin: v.term in TWINS, q: v.def, answers: [plain(v), ...alsoRight(v)], why: v.ex, confused: [] }
 })
+/** The words a quiz can ask about: heterotroph, but not also consumer. */
+export const wordQuestions = everyWord.filter(q => !q.twin)
 /** The questions that aren't typed vocab. */
 export const mainQuestions = questions.filter(q => q.type !== 'vocab')
-/** Everything that can be asked, for finding a similar question. */
-export const allQuestions = [...questions, ...wordQuestions.filter(q => q.key)]
+/** Every question, including ones that only older quizzes have asked. */
+export const allQuestions = [...questions, ...everyWord.filter(q => q.key)]
+/** Everything that can be asked now, for finding a similar question. */
+export const askable = allQuestions.filter(q => !q.twin)
 export const question = Object.fromEntries(allQuestions.map(q => [q.id, q]))
 /** Every skill, plus one for each lesson's vocab words. */
 export const allSkills = [...skills, ...chapters.flatMap(g => g.lessons.map(l => ({ id: 'word:' + l.id, ch: +g.id, name: `Vocab from ${l.id} ${l.title}`, lesson: l.id })))]

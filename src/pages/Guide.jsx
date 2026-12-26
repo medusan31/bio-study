@@ -10,6 +10,7 @@ import Elements from '../parts/Elements.jsx'
 import { Builder, MacroChart } from '../parts/Macro.jsx'
 import scope from '../parts/scope.js'
 import { shuffle } from '../../shared/quiz.js'
+import { noTwins } from '../../shared/vocab.js'
 
 const SIM = { 'M/View': ['sim-microscope', 'Practice on the virtual microscope'], '5/5.1': ['sim-population', 'Try the population growth simulator'], '4/4.2': ['sim-pyramid', 'Try the energy pyramid simulator'] }
 
@@ -55,7 +56,7 @@ function Cards({ words }) {
 }
 
 function Matching({ words }) {
-  const deal = () => shuffle(words).slice(0, 6)
+  const deal = () => noTwins(shuffle(words)).slice(0, 6)
   const [round, setRound] = useState(deal), [n, setN] = useState(0)
   return <MatchRound key={n} words={round} onDone={() => { setRound(deal()); setN(n + 1) }} />
 }

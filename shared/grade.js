@@ -78,10 +78,11 @@ export function gradeShort(q, input, terms = []) {
     same = o => !!got && readElement(o.text).e === got.e
     ok = same(q.options[right]); typo = ok && got.typo
   } else {
-    const wrong = q.options.filter(o => !o.correct).map(o => ({ term: bare(o.text) }));
+    // A choice such as "Boreal forest/taiga" can be typed either way.
+    const ways = o => [o.text, ...(o.text.includes('/') ? o.text.split('/') : [])].map(bare), wrong = q.options.filter(o => !o.correct).flatMap(ways).map(term => ({ term }));
     ({ ok, typo } = gradeTyped({ answers: answers.map(bare), confused: wrong }, bare(input), terms))
     const exact = wrong.some(w => normalize(w.term) === normalize(bare(input)))
-    same = o => exact ? normalize(bare(o.text)) === normalize(bare(input)) : gradeTyped({ answers: [bare(o.text)], confused: [] }, bare(input)).ok
+    same = o => exact ? ways(o).some(t => normalize(t) === normalize(bare(input))) : gradeTyped({ answers: ways(o), confused: [] }, bare(input)).ok
   }
   const choice = ok ? right : q.options.findIndex((o, i) => i !== right && same(o))
   return { ok, typo: !!typo, choice: choice < 0 ? null : choice }

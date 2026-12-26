@@ -21,6 +21,17 @@ export const alsoRight = w => ALSO[w.term] || []
 /** Pairs that class uses for the same thing, by the lowercase answer, so feedback can say that either one counts. */
 export const PAIRS = { heterotroph: 'consumer', consumer: 'heterotroph', autotroph: 'producer', 'primary producer': 'autotroph' }
 
+// Class uses these words for the same thing, so questions show both. Taiga and monosaccharide are left out, because their meanings already give the other word.
+const BOTH = {
+  'Heterotroph': 'Heterotroph/consumer', 'Consumer': 'Heterotroph/consumer', 'Autotroph': 'Autotroph/producer', 'Primary producer': 'Autotroph/producer', 'Biological magnification': 'Biological magnification/biomagnification',
+  'Capillarity': 'Capillarity/capillary action', 'Dehydration synthesis': 'Dehydration synthesis/condensation reaction', 'Biodiversity': 'Biodiversity/biological diversity',
+}
+export const both = w => BOTH[w.term] || plain(w)
+/** Two words in the bank that mean the same thing. A quiz never asks about both, because they would look like the same question. */
+export const TWINS = { 'Consumer': 'Heterotroph', 'Primary producer': 'Autotroph' }
+/** Keep the first of any two words that mean the same thing. */
+export const noTwins = words => words.filter((w, i) => !words.slice(0, i).some(x => TWINS[x.term] === w.term || TWINS[w.term] === x.term))
+
 /** Three wrong definitions, from the same lesson when it has enough words, then the same chapter. */
 export function wrongChoices(w, words, random = Math.random) {
   const others = shuffle(words.filter(x => x.term !== w.term && !alsoRight(w).includes(x.term)), random)
@@ -34,7 +45,7 @@ export function wrongChoices(w, words, random = Math.random) {
  */
 export function pickVocab(pool, n, known, words, random = Math.random) {
   const rank = w => ({ 0: 0, 1: 2 })[known[keyOf(w)]] ?? 1
-  const chosen = shuffle(pool.map(w => [w, rank(w) + random() * 2.5]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]), random)
+  const chosen = shuffle(noTwins(pool.map(w => [w, rank(w) + random() * 2.5]).sort((a, b) => a[1] - b[1]).map(x => x[0])).slice(0, n), random)
   const choice = new Set(shuffle(chosen.map((_, i) => i), random).slice(0, Math.round(n / 3)))
   return chosen.map((w, i) => ({ k: keyOf(w), options: choice.has(i) ? shuffle([w, ...wrongChoices(w, words, random)], random).map(keyOf) : null, a: null }))
 }

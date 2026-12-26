@@ -2,7 +2,7 @@ import { elements, findable } from '../shared/elements.js'
 import * as cw from '../shared/crossword.js'
 import { canCross, make } from '../shared/layout.js'
 import { calculate } from '../shared/calc.js'
-import { alsoRight, gradeVocab, isFinals, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
+import { TWINS, alsoRight, both, gradeVocab, isFinals, keyOf, letters, noTwins, pickVocab, plain } from '../shared/vocab.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -81,6 +81,16 @@ test('every vocab word is graded right, and never accepts a different word', () 
   }
 })
 
+test('words that mean the same thing are shown together and never asked together', () => {
+  const w = t => W.find(x => x.term === t)
+  for (const [a, b] of Object.entries(TWINS)) { assert.equal(both(w(a)), both(w(b))); assert.ok(alsoRight(w(a)).includes(b) && alsoRight(w(b)).includes(a)); assert.equal(noTwins([w(a), w(b)]).length, 1); assert.equal(noTwins([w(b), w('Biome'), w(a)])[0], w(b)) }
+  assert.equal(noTwins(W).length, W.length - 2); assert.equal(both(w('Consumer')), 'Heterotroph/consumer'); assert.equal(both(w('Biome')), 'Biome')
+  // Both names shown for a word are ones that would be accepted, and the meaning never gives either one away.
+  for (const x of W) { const names = both(x).split('/'); if (x.term.includes('/')) continue; for (const n of names) { assert.ok(gradeVocab({ a: n }, x, T).ok, `${x.term}: ${n}`); assert.ok(names.length === 1 || !x.def.toLowerCase().includes(n.toLowerCase()), x.term) } }
+  for (let i = 0; i < 200; i++) { const t = pickVocab(W.filter(x => x.ch === '4'), 99, {}, W).map(q => both(W.find(x => keyOf(x) === q.k))); assert.equal(new Set(t).size, t.length) }
+  const tundra = short['biomes-1']; for (const a of ['taiga', 'boreal forest', 'Boreal forest/taiga']) { const g = gradeShort(tundra, a, terms); assert.ok(!g.ok && tundra.options[g.choice].text === 'Boreal forest/taiga', a) }
+})
+
 test('vocab quizzes mix typing and choices fairly', () => {
   for (let i = 0; i < 100; i++) {
     const quiz = pickVocab(W, 30, {}, W)
@@ -127,6 +137,8 @@ test('made crosswords connect, keep a mix of chapters and never use two words fo
   for (const want of [8, 12, 16, 20]) for (let i = 0; i < 4; i++) { const p = make(usable, { 1: 4, 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10 }, want); sound(p, want - 2); assert.ok(p.entries.length <= want && p.w <= 17 && p.h <= 23) }
   for (let i = 0; i < 6; i++) { const p = make(usable, { 2: 0, 3: 0, 4: 30, 5: 0, 6: 0, 7: 0 }, 16), t = p.entries.map(e => byKey[e.k]); assert.ok(t.every(w => w.ch === '4')); for (const a of t) for (const b of t) assert.ok(!alsoRight(a).includes(b.term), a.term + b.term) }
   sound(make(usable, { 5: 5 }, 8), 1)
+  for (const ch of '1234567') sound(make(usable, { [ch]: 99 }, 10), 7)
+  assert.deepEqual(make(usable, { 1: 0, 2: 0 }, 12).entries, [])
 })
 
 // Two words that cross at A:  C A T   (across)
@@ -246,17 +258,17 @@ test('typing any of the choices is graded like choosing it', () => {
   assert.ok(!Array.from({ length: 200 }, () => makeItem(Q.find(q => q.type === 'mc' && !q.typed))).some(i => i.typed))
 })
 
-const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => v.ch !== 'M').map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
+const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => v.ch !== 'M' && !(v.term in TWINS)).map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
 test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
   const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
-  assert.deepEqual(limits, { 1: 18, 2: 63, 3: 42, 4: 44, 5: 39, 6: 38, 7: 38, V: 178 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
+  assert.deepEqual(limits, { 1: 18, 2: 63, 3: 42, 4: 44, 5: 39, 6: 38, 7: 38, V: 176 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
   assert.equal(sum(POOL), 278); assert.ok(Math.abs(POOL.V / 278 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
   let p = planPool(10, POOL, BANK); assert.equal(p.size, 278); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
-  assert.equal(planPool(999, limits, BANK).size, 460); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 460)
+  assert.equal(planPool(999, limits, BANK).size, 458); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 458)
   p = planPool(10, off, BANK); assert.equal(p.size, 0); assert.equal(sum(p.quiz), 0)
   p = planPool(10, { ...off, V: 30 }, BANK); assert.equal(p.size, 30); assert.equal(p.quiz.V, 10)
-  p = planPool(500, { ...off, 3: 10, V: 178 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
+  p = planPool(500, { ...off, 3: 10, V: 176 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
   p = chapterPool('4', BANK); assert.equal(p[4], 44); assert.equal(p.V, 8); assert.equal(sum(p), 52)
   // Every question can still come up, even when only part of a chapter is in the pool.
   const seen = new Set(); for (let i = 0; i < 300; i++) for (const x of pickFromPool(planPool(5, { ...off, 3: 5 }, BANK), BANK)) seen.add(x.id); assert.equal(seen.size, 42)
@@ -269,7 +281,7 @@ test('quizzes are pulled from the pool in proportion', () => {
 })
 
 test('the numbers in each biome question fit exactly one graph', () => {
-  const same = { 'Boreal forest': 'Boreal forest (taiga)', 'Tropical grassland': 'Tropical grassland (savanna)' }
+  const same = { 'Boreal forest/taiga': 'Boreal forest (taiga)', 'Tropical grassland': 'Tropical grassland (savanna)' }
   // [warmest month, coldest month, precipitation in cm by month: lowest and highest, wettest half of the year if it matters]
   const cases = { 'biomes-1': [5, -27, () => [1, 2]], 'biomes-9': [24, 10, i => i < 2 || i > 10 ? [8, 10] : i > 4 && i < 8 ? [0, 1] : null], 'biomes-10': [16, -20, () => [3, 5]], 'biomes-11': [27, 25, () => [18, 28]] }
   for (const b of load('biomes')) { assert.equal(b.temp.length, 12); for (const r of b.rain) assert.equal(r.length, 12); assert.ok(b.rain[0].every((x, i) => x <= b.rain[1][i]) && Math.max(...b.rain[1]) <= 40 && Math.min(...b.temp) - b.spread >= -40 && Math.max(...b.temp) + b.spread <= 41, b.name) }

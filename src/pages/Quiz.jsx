@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../../shared/grade.js'
 import { POOL, chapterPool, message, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, shuffle, skillStats, standing, withRedos } from '../../shared/quiz.js'
-import { allQuestions, allSkills, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
+import { allQuestions, allSkills, askable, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
 import { local, useStore, WEAK_CLEARED } from '../store.jsx'
 import { CalculatorButton } from '../parts/Calculator.jsx'
 import { BiomeButton } from '../parts/Biomes.jsx'
@@ -43,7 +43,7 @@ export function PoolSlider({ name, usual, max, value, onChange }) {
 // A lesson can have 25 words, so a weak spot in vocab brings up to 5 of them, missed ones first.
 function weakQuestions(ids, attempts) {
   const last = Object.fromEntries(attempts.map(a => [a.id, a.ok])), missed = q => last[q.id] === false ? 0 : 1
-  return ids.flatMap(id => { const all = allQuestions.filter(q => q.skill === id); return id.startsWith('word:') ? shuffle(all).sort((a, b) => missed(a) - missed(b)).slice(0, 5) : all })
+  return ids.flatMap(id => { const all = askable.filter(q => q.skill === id); return id.startsWith('word:') ? shuffle(all).sort((a, b) => missed(a) - missed(b)).slice(0, 5) : all })
 }
 
 function Setup({ chapter, weakOnly, weak, start, old, resume, attempts }) {
