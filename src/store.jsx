@@ -82,6 +82,9 @@ export function StoreProvider({ children }) {
         const s = now.current, t = Date.now(), quiz = { id: String(t), t, items: items.map(({ part, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
         const tries = quiz.items.filter(i => i.a !== null).map(i => ({ id: i.id, ok: i.ok, t }))
         put({ ...s, quizzes: [quiz, ...s.quizzes].slice(0, 60), attempts: [...s.attempts, ...tries] })
+        // Words from the vocab bank also update the student's list of known words.
+        const known = Object.fromEntries(quiz.items.filter(i => question[i.id].key).map(i => [question[i.id].key, i.ok ? 1 : 0]))
+        if (Object.keys(known).length) save('vocab', known)
         if (s.user) Promise.all([cloud.current.saveQuiz(s.user.uid, quiz), tries.length && cloud.current.saveAttempts(s.user.uid, tries)]).catch(failed)
         return quiz
       },

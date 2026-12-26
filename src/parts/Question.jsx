@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { grade, gradeTyped } from '../../shared/grade.js'
+import { grade, gradeShort, gradeTyped } from '../../shared/grade.js'
 import { makeItem, similar } from '../../shared/quiz.js'
-import { lessonHash, question, questions, skill, terms } from '../data.js'
+import { allQuestions, lessonHash, question, skill, terms } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Table } from './Text.jsx'
 
@@ -45,15 +45,26 @@ const Prompt = ({ q, as: As = 'h2' }) => <><As className="ask">{q.q}</As>{q.tabl
 export function Ask({ item, onChange, onEnter, as }) {
   const q = question[item.id]
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Arrange q={q} item={item} onChange={onChange} /></>
-  return <><Prompt q={q} as={as} />{q.type === 'mc'
+  const many = q.key ? q.answers[0].split(/[ -]/).length : 1
+  return <>{q.key && <p className="hint">Which word or term has this meaning?</p>}<Prompt q={q} as={as} />{q.type === 'mc' && !item.typed
     ? <div role="radiogroup" aria-label="Answer choices">{item.order.map((i, n) => <button key={i} role="radio" aria-checked={item.a === i} className={'opt' + (item.a === i ? ' on' : '')} onClick={() => onChange(i)}><b>{'ABCD'[n]}</b>{q.options[i].text}</button>)}</div>
-    : <label className="typed">Type one word<input value={item.a ?? ''} maxLength="40" autoComplete="off" autoCapitalize="off" spellCheck="false" onChange={e => onChange(e.target.value.trim() ? e.target.value : null)} onKeyDown={e => e.key === 'Enter' && item.a && onEnter?.()} /><small>Capitals, plurals and small typos are okay.</small></label>}</>
+    : <label className="typed">{item.typed ? q.typed.ask : many > 1 ? `Type the term (${many} words)` : 'Type one word'}<input value={item.a ?? ''} maxLength="40" autoComplete="off" autoCapitalize="off" spellCheck="false" onChange={e => onChange(e.target.value.trim() ? e.target.value : null)} onKeyDown={e => e.key === 'Enter' && item.a && onEnter?.()} /><small>{q.typed?.as === 'number' ? `${q.typed.unit || /percent|charge/.test(q.typed.ask) ? 'You can leave out the unit or symbol' : 'Just the number is fine'}. Commas are optional.` : 'Capitals, plurals and small typos are okay.'}</small></label>}</>
+}
+
+/** A multiple choice question that was shown without its choices. What the student typed is matched to a choice when it can be. */
+function Typed({ q, a }) {
+  const { ok, typo, choice } = a ? gradeShort(q, a, terms) : {}, right = q.options.find(o => o.correct), wrong = !ok && q.options[choice]
+  return <>{!ok && <div className="ch no"><b>{a || 'No answer'}</b><span className="tag">Your answer</span>{wrong && <><p><b>Why someone might choose it:</b> {wrong.tempting}</p><p><b className="p">Why it's wrong:</b> {wrong.wrong}</p></>}</div>}
+    <div className="ch ok"><b>{right.text}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{a}.” Check the spelling before a test.</p>}<p><b>Why it's correct:</b> {right.why}</p></div>
+    <p className="hint">Other answers people often give:</p>
+    {q.options.filter(o => !o.correct && o !== wrong).map(o => <div className="ch" key={o.text}><b>{o.text}</b><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></div>)}</>
 }
 
 /** An answered question, with every choice explained in the order the student saw it. */
 export function Explained({ item, ok, as }) {
   const q = question[item.id]
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Chain q={q} item={item} ok={ok} /></>
+  if (item.typed) return <><Prompt q={q} as={as} /><Typed q={q} a={item.a} /></>
   if (q.type === 'mc') return <><Prompt q={q} as={as} />{item.order.map((i, n) => {
     const o = q.options[i], mine = item.a === i
     return <div key={i} className={'ch' + (o.correct ? ' ok' : mine ? ' no' : '')}><b>{'ABCD'[n]}. {o.text}</b>{(mine || o.correct) && <span className="tag">{mine && o.correct ? 'Your answer, correct' : mine ? 'Your answer' : 'Correct answer'}</span>}
@@ -69,7 +80,7 @@ export function Explained({ item, ok, as }) {
 /** Practice on the same skill, one question at a time, inside a review. */
 export function Similar({ q, used, link }) {
   const { addAttempt } = useStore(), [item, setItem] = useState(null), [shown, setShown] = useState(false), [seen, setSeen] = useState(used)
-  const next = () => { const s = similar(questions, q, seen); setSeen([...seen.filter(id => id !== s.id), s.id]); setItem(makeItem(s)); setShown(false) }
+  const next = () => { const s = similar(allQuestions, q, seen); setSeen([...seen.filter(id => id !== s.id), s.id]); setItem(makeItem(s)); setShown(false) }
   if (!item) return <button className="btn alt" onClick={next}>Practice a similar question</button>
   const check = () => { setShown(true); addAttempt(item) }
   const s = question[item.id], ok = shown && grade(s, item.a, terms).ok

@@ -5,8 +5,8 @@ import { alsoRight, gradeVocab, keyOf, letters, pickVocab, plain } from '../shar
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { gradeTyped, grade, normalize } from '../shared/grade.js'
-import { makeItem, pickQuiz, retryItem, similar, skillStats } from '../shared/quiz.js'
+import { gradeShort, gradeTyped, grade, normalize, readNumber } from '../shared/grade.js'
+import { MIX, makeItem, pickMix, pickQuiz, planMix, retryItem, share, similar, skillStats } from '../shared/quiz.js'
 const load = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'))
 const Q = load('questions'), K = load('skills'), V = load('vocab'), G = load('guides'), terms = V.map(v => v.term)
 const by = w => Q.find(q => q.answers?.includes(w))
@@ -27,7 +27,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 215)
+  assert.ok(Q.length >= 270)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -161,10 +161,10 @@ test('retrying a question moves the right answer to a different letter', () => {
     const last = makeItem(q), next = retryItem(q, last)
     assert.equal(next.a, null)
     if (q.type === 'order') { assert.notDeepEqual(next.order, last.order); assert.deepEqual([...next.order].sort(), [0, 1, 2, 3, 4]); continue }
-    if (q.type !== 'mc') { assert.equal(next.order, null); continue }
+    if (q.type !== 'mc' || next.typed) { assert.equal(next.order, null); continue }
     assert.deepEqual([...next.order].sort(), q.options.map((_, i) => i))
     const right = q.options.findIndex(o => o.correct)
-    assert.notEqual(next.order.indexOf(right), last.order.indexOf(right), q.id)
+    if (last.order) assert.notEqual(next.order.indexOf(right), last.order.indexOf(right), q.id)
   }
 })
 
@@ -207,5 +207,47 @@ test('ordering questions have one right order', () => {
     for (const o of q.options) { const [n, unit] = o.value.split(' '); assert.ok(Math.abs(+n.replaceAll(',', '') / (unit === 'ppb' ? 1000 : 1) - o.amount) < 1e-9, o.value); assert.ok(o.why) }
     assert.equal(grade(q, [0, 1, 2, 3, 4], terms).ok, true); assert.equal(grade(q, [0, 1, 3, 2, 4], terms).ok, false); assert.equal(grade(q, null, terms).ok, false); assert.equal(grade(q, [0, 1, 2, 3], terms).ok, false)
     for (let i = 0; i < 200; i++) { const o = makeItem(q).order.join(''); assert.ok(o !== '01234' && o !== '43210') }
+  }
+})
+
+const short = Object.fromEntries(Q.filter(q => q.typed).map(q => [q.id, q]))
+test('questions asked without their choices accept fair answers', () => {
+  const right = {
+    'rings-1': ['Phosphorus', 'P', 'p', 'phosphorous', 'Phosphorus (P)', ' phosphorus '], 'rings-2': ['Mg', 'magnesium', 'magnesum'], 'rings-9': ['Ca', 'calcium'], 'limiting-1': ['N', 'nitrogen', 'Nitrogen'],
+    'atoms-1': ['35', '35.0', ' 35 '], 'atoms-7': ['+2', '2+', '2', '+ 2'], 'reactions-2': ['4', 'four', '4 atoms'], 'energymath-1': ['250', '250 J', '0.25 kJ', '250 joules', 'about 250'], 'energymath-3': ['420,000', '420000', '420 000 J', '4.2 x 10^5', '0.42 MJ', '420 kJ'],
+    'energymath-4': ['8', '8%', '8 percent'], 'density-1': ['20', '20 deer per square kilometer', '20 deer/km'], 'growth-2': ['500', '498', 'around 500 beetles'], 'growth-7': ['19', 'Day 19', 'day nineteen'], 'landpollution-6': ['40', '40 ppm', '40,000 ppb'], 'energymath-14': ['10', '10 times', 'ten', '10x'],
+    'levels-1': ['community', 'a community', 'communitty'], 'factors-3': ['the hydrosphere', 'hydrosphere'], 'limits-1': ['density independent', 'density-independent factor'], 'atmosphere-2': ['CH4', 'methane'], 'levels-4': ['modeling', 'a model'],
+  }
+  for (const [id, list] of Object.entries(right)) for (const a of list) assert.equal(grade(short[id], a, terms).ok, true, `${id}: ${a}`)
+  const wrong = { 'rings-1': ['potassium', 'N', 'Pb', 'x', ''], 'rings-9': ['C', 'Cd', 'Cs'], 'limiting-1': ['P', 'phosphorus', 'both'], 'atoms-7': ['-2', '2-', '−2'], 'atoms-1': ['3 5 or 6', '34', '350', 'thirty'], 'energymath-1': ['250 kJ', '25', '250 MJ'], 'landpollution-6': ['40 ppb', '4'], 'growth-2': ['290', '1000', '520'], 'limits-1': ['density-dependent', 'density dependent factor'], 'levels-1': ['population', 'an ecosystem'], 'rates-3': ['emigration'], 'symbiosis-1': ['mutualism'] }
+  for (const [id, list] of Object.entries(wrong)) for (const a of list) assert.equal(grade(short[id], a, terms).ok, false, `${id}: ${a}`)
+})
+test('typing any of the choices is graded like choosing it', () => {
+  assert.equal(Object.keys(short).length, 46)
+  for (const q of Object.values(short)) q.options.forEach((o, i) => {
+    const g = gradeShort(q, o.text, terms); assert.equal(g.ok, !!o.correct, `${q.id}: ${o.text}`)
+    if (q.typed.as !== 'number' || readNumber(o.text, q.typed.unit) !== null) assert.equal(g.choice, i, `${q.id}: ${o.text}`)
+  })
+  const n = Array.from({ length: 4000 }, () => makeItem(short['rings-1'])).filter(i => i.typed).length
+  assert.ok(n > 1050 && n < 1350, `${n} of 4000 typed`)
+  assert.ok(!Array.from({ length: 200 }, () => makeItem(Q.find(q => q.type === 'mc' && !q.typed))).some(i => i.typed))
+})
+
+const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => v.ch !== 'M').map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
+test('quiz mixes always add up', () => {
+  assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
+  let plan = planMix(10, MIX, BANK); assert.equal(plan.total, 10); assert.equal(plan.vocab, 2); assert.equal(plan.short, false); assert.ok(Object.values(plan.chapters).every(n => n >= 1))
+  plan = planMix(1000, MIX, BANK); assert.equal(plan.total, 416); assert.equal(plan.vocab, 164); assert.equal(plan.max, 416)
+  const off = Object.fromEntries(Object.keys(MIX).map(k => [k, 0]))
+  assert.equal(planMix(10, off, BANK).total, 0); assert.equal(planMix(10, off, BANK).max, 0)
+  assert.equal(planMix(10, { ...off, V: 5 }, BANK).vocab, 10); assert.equal(planMix(300, { ...off, V: 5 }, BANK).total, 164)
+  plan = planMix(20, { ...MIX, V: 100 }, BANK); assert.equal(plan.vocab, 20)
+  plan = planMix(60, { ...off, 3: 54 }, BANK); assert.equal(plan.total, 39); assert.equal(plan.chapters[3], 39); assert.equal(plan.vocab, 0)
+  for (let i = 0; i < 3000; i++) {
+    const mix = Object.fromEntries(Object.keys(MIX).map(k => [k, Math.random() < .3 ? 0 : Math.floor(Math.random() * 101)])), n = 1 + Math.floor(Math.random() * (i % 2 ? 450 : 15)), p = planMix(n, mix, BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), say = JSON.stringify({ n, mix, p })
+    assert.equal(p.total, Math.min(n, p.max), say); assert.equal(sum(p.chapters) + sum(p.words), p.total, say); assert.equal(sum(p.words), p.vocab, say)
+    for (const c of '234567') { assert.ok(p.chapters[c] >= 0 && p.chapters[c] <= BANK.questions.filter(q => q.ch === +c).length, say); if (!mix[c]) assert.equal(p.chapters[c], 0, say) }
+    if (!mix.V) assert.equal(p.vocab, 0, say)
+    if (i % 10 === 0) { const quiz = pickMix(p, BANK); assert.equal(quiz.length, p.total); assert.equal(new Set(quiz.map(x => x.id)).size, p.total) }
   }
 })

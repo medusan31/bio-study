@@ -33,7 +33,7 @@ service cloud.firestore {
           && request.resource.data.t is int
           && id == string(request.resource.data.t)
           && request.resource.data.items is list
-          && request.resource.data.items.size() <= 200;
+          && request.resource.data.items.size() <= 500;
       }
     }
   }

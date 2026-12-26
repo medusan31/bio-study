@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { skillStats } from '../../shared/quiz.js'
-import { activities, questions, skills, vocab, vocabKey } from '../data.js'
+import { activities, allQuestions, allSkills, vocab, vocabKey } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Past, Skills } from './Home.jsx'
 
 const ACTS = Object.values(activities).flat(), day = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Never'
 const summary = s => {
-  const n = s.attempts.length, stats = skillStats(skills, questions, s.attempts)
+  const n = s.attempts.length, stats = skillStats(allSkills, allQuestions, s.attempts)
   return { ...s, n, pct: n ? Math.round(100 * s.attempts.filter(a => a.ok).length / n) : null, done: ACTS.filter(a => s.guide[a.ref]?.d).length, known: vocab.filter(v => s.vocab[vocabKey(v)] === 1).length, weak: stats.filter(x => x.weak), stats }
 }
 
@@ -29,7 +29,7 @@ function List({ cloud, mine }) {
   const [{ data, error }, again] = useCloud(() => cloud.allStudents(), []), [find, setFind] = useState(''), [sort, setSort] = useState('name')
   const all = useMemo(() => (data || []).filter(s => s.uid !== mine).map(summary), [data, mine])
   const rows = all.filter(s => (s.name + ' ' + s.email).toLowerCase().includes(find.trim().toLowerCase())).sort(SORTS[sort][1])
-  const common = skills.map(k => ({ ...k, n: all.filter(s => s.weak.some(w => w.id === k.id)).length })).filter(k => k.n).sort((a, b) => b.n - a.n).slice(0, 5)
+  const common = allSkills.map(k => ({ ...k, n: all.filter(s => s.weak.some(w => w.id === k.id)).length })).filter(k => k.n).sort((a, b) => b.n - a.n).slice(0, 5)
   return <main className="w"><h1>Students</h1>{error ? <Failed again={again} /> : !data ? <p>Loading students…</p> : !all.length ? <p className="lead">No students have signed in yet. They will appear here after they do.</p> : <>
     {common.length > 0 && <section><h2 className="band">Most common weak spots</h2><div className="bars">{common.map(k => <div key={k.id}><span>{k.name}</span><div className="track"><i style={{ width: `${100 * k.n / all.length}%` }} /></div><b>{k.n}/{all.length}</b></div>)}</div></section>}
     <h2 className="band">{all.length} student{all.length === 1 ? '' : 's'}</h2>
