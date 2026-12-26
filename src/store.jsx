@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../shared/grade.js'
+import { newest } from '../shared/quiz.js'
 import { SIGN_IN, question, terms } from './data.js'
 
 const Store = createContext(null)
@@ -78,10 +79,11 @@ export function StoreProvider({ children }) {
     return {
       setGuide: (ref, value) => save('guide', { [ref]: value }),
       setVocab: (key, value) => save('vocab', { [key]: value }),
-      async addQuiz(items) {
-        const s = now.current, t = Date.now(), quiz = { id: String(t), t, items: items.map(({ part, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
+      // `of` is the time of the quiz whose missed questions these were, if this is a redo.
+      async addQuiz(items, of) {
+        const s = now.current, t = Date.now(), quiz = { id: String(t), t, ...(of && s.quizzes.some(z => z.t === of) && { of }), items: items.map(({ part, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
         const tries = quiz.items.filter(i => i.a !== null).map(i => ({ id: i.id, ok: i.ok, t }))
-        put({ ...s, quizzes: [quiz, ...s.quizzes].slice(0, 60), attempts: [...s.attempts, ...tries] })
+        put({ ...s, quizzes: newest([quiz, ...s.quizzes]), attempts: [...s.attempts, ...tries] })
         // Words from the vocab bank also update the student's list of known words.
         const known = Object.fromEntries(quiz.items.filter(i => question[i.id].key).map(i => [question[i.id].key, i.ok ? 1 : 0]))
         if (Object.keys(known).length) save('vocab', known)
@@ -93,12 +95,12 @@ export function StoreProvider({ children }) {
         put({ ...s, attempts: [...s.attempts, a] })
         if (s.user) cloud.current.saveAttempts(s.user.uid, [a]).catch(failed)
       },
-      // Takes the quiz's answers out of the skill scores too. A quiz and its answers share the same time.
+      // Also deletes its redos, and takes all of those answers out of the skill scores. A quiz and its answers share the same time.
       async removeQuiz(t) {
-        const left = s => s.attempts.filter(a => a.t !== t), uid = now.current.user?.uid
-        try { if (uid) await cloud.current.removeQuiz(uid, t, left(now.current)) } catch (e) { console.error(e); throw new Error(reason(e)) }
+        const times = [t, ...now.current.quizzes.filter(z => z.of === t).map(z => z.t)], left = s => s.attempts.filter(a => !times.includes(a.t)), uid = now.current.user?.uid
+        try { if (uid) await cloud.current.removeQuiz(uid, times, left(now.current)) } catch (e) { console.error(e); throw new Error(reason(e)) }
         const s = now.current
-        put({ ...s, quizzes: s.quizzes.filter(z => z.t !== t), attempts: left(s) })
+        put({ ...s, quizzes: s.quizzes.filter(z => !times.includes(z.t)), attempts: left(s) })
       },
       async clearProgress() {
         const uid = now.current.user?.uid
@@ -119,7 +121,7 @@ export function StoreProvider({ children }) {
         setOffer(false)
         const g = guest(), s = now.current
         if (!yes) return local.set(KEY, null)
-        const next = { ...s, quizzes: [...g.quizzes, ...s.quizzes].sort((a, b) => b.t - a.t).slice(0, 60), attempts: [...g.attempts, ...s.attempts].sort((a, b) => a.t - b.t), guide: { ...g.guide, ...s.guide }, vocab: { ...g.vocab, ...s.vocab } }
+        const next = { ...s, quizzes: newest([...g.quizzes, ...s.quizzes]), attempts: [...g.attempts, ...s.attempts].sort((a, b) => a.t - b.t), guide: { ...g.guide, ...s.guide }, vocab: { ...g.vocab, ...s.vocab } }
         put(next)
         try {
           for (const z of g.quizzes) if (!s.quizzes.some(x => x.t === z.t)) await cloud.current.saveQuiz(s.user.uid, z)

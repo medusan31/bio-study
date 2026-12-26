@@ -39,7 +39,8 @@ function Chain({ q, item, ok }) {
     <p className="hint">These numbers are realistic but made up for practice.</p></>
 }
 
-const Prompt = ({ q, as: As = 'h2' }) => <><As className="ask">{q.q}</As>{q.table && <Table rows={q.table} />}</>
+// The review shows the question on its row, so there it asks for only the table with `as` set to null.
+const Prompt = ({ q, as: As = 'h2' }) => <>{As && <As className="ask">{q.q}</As>}{q.table && <Table rows={q.table} />}</>
 
 /** An unanswered question. */
 export function Ask({ item, onChange, onEnter, as }) {

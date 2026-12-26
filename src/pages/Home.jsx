@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SIGN_IN, activities, chapters, guides, vocab, vocabKey } from '../data.js'
+import { standing, withRedos } from '../../shared/quiz.js'
 import { hasWork, useStore } from '../store.jsx'
 import { SIMS } from './Sims.jsx'
 import { useWeak } from './Quiz.jsx'
@@ -36,9 +37,9 @@ export function Skills({ stats, none }) {
 export function Past({ quizzes, link = true, remove, none }) {
   const [sure, setSure] = useState(null), [error, setError] = useState('')
   const go = async t => { setError(''); try { await remove(t); setSure(null) } catch (e) { setError(e.message) } }
-  return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{quizzes.map(z => { const k = z.items.filter(i => i.ok).length, row = <><b>{Math.round(100 * k / z.items.length)}%</b><span>{k} of {z.items.length} correct</span><span>{when(z.t)}</span></>
+  return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{withRedos(quizzes).map(z => { const { before, now: k } = standing(z), n = z.items.length, redone = z.redos.length > 0, row = <><b>{Math.round(100 * k / n)}%</b><span>{redone ? `First try: ${before} of ${n}. Now: ${k} of ${n}.` : `${k} of ${n} correct`}</span><span>{when(z.t)}</span></>
     return <li key={z.t}>{link ? <a href={'#review-' + z.t}>{row}</a> : <div>{row}</div>}{remove && sure !== z.t && <button className="btn alt" aria-label={`Delete quiz from ${when(z.t)}, ${k} of ${z.items.length} correct`} onClick={() => { setError(''); setSure(z.t) }}>Delete</button>}
-      {sure === z.t && <section role="group" aria-label="Delete this quiz"><p>Delete this quiz? Its answers will no longer count in your skills.</p><span className="btns"><button autoFocus className="btn danger" onClick={() => go(z.t)}>Delete quiz</button><button className="btn alt" onClick={() => setSure(null)}>Keep it</button></span>{error && <p className="error" role="alert">{error}</p>}</section>}</li> })}</ul> : <p>{none}</p>}</>
+      {sure === z.t && <section role="group" aria-label="Delete this quiz"><p>Delete this quiz{redone && ' and its redos'}? Its answers will no longer count in your skills.</p><span className="btns"><button autoFocus className="btn danger" onClick={() => go(z.t)}>Delete quiz</button><button className="btn alt" onClick={() => setSure(null)}>Keep it</button></span>{error && <p className="error" role="alert">{error}</p>}</section>}</li> })}</ul> : <p>{none}</p>}</>
 }
 
 function Clear() {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../../shared/grade.js'
-import { MIX, message, pickMix, pickQuiz, planMix, retryItem, shuffle, skillStats } from '../../shared/quiz.js'
+import { MIX, message, pickMix, pickQuiz, planMix, retryItem, shuffle, skillStats, standing, withRedos } from '../../shared/quiz.js'
 import { allQuestions, allSkills, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { CalculatorButton } from '../parts/Calculator.jsx'
@@ -22,7 +22,7 @@ export default function Quiz({ chapter, weakOnly, fresh }) {
   const { state, addQuiz } = useStore(), stats = useWeak(), weak = useMemo(() => stats.filter(s => s.weak), [stats]), who = state.user?.uid || ''
   const [run, setRun] = useState(() => chapter || weakOnly || fresh ? null : readDraft(who)), old = useRef(readDraft(who))
   useEffect(() => { if (run) local.set(DRAFT, { ...run, who }) }, [run, who])
-  const finish = async items => { local.set(DRAFT, null); const z = await addQuiz(items); location.hash = 'review-' + z.t }
+  const finish = async items => { local.set(DRAFT, null); const z = await addQuiz(items, run.of); location.hash = 'review-' + (z.of || z.t) }
   if (run) return <Run run={run} setRun={setRun} finish={finish} quit={() => { local.set(DRAFT, null); old.current = null; setRun(null) }} />
   return <Setup key={(chapter || '') + weakOnly} chapter={chapter} weakOnly={weakOnly && weak.length > 0} weak={weak} attempts={state.attempts} old={old.current} resume={() => setRun(old.current)} start={(pick, instant) => setRun({ items: pick(state.attempts), at: 0, instant, checked: [] })} />
 }
@@ -99,16 +99,44 @@ export function Ring({ pct }) {
   return <svg className="ring" viewBox="0 0 170 170" role="img" aria-label={`${pct}%`}><circle cx="85" cy="85" r={r} fill="none" stroke="var(--tint)" strokeWidth="16" /><circle cx="85" cy="85" r={r} fill="none" stroke="var(--act)" strokeWidth="16" strokeLinecap={pct ? 'round' : 'butt'} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)} transform="rotate(-90 85 85)" className="sweep" /><text x="85" y="98" textAnchor="middle" fontSize="38" fontWeight="800" fill="var(--ink)">{pct}%</text></svg>
 }
 
+const STATES = { right: ['good', 'Correct'], fixed: ['good', 'Fixed'], missed: ['bad', 'Missed'], still: ['bad', 'Still missed'], skipped: ['unanswered', 'Skipped'] }
+const ICONS = { good: 'M4 12.5l5.5 5.5L20 7', bad: 'M6 6l12 12M18 6L6 18', unanswered: 'M5 12h14' }
+
+/** What a student answered, in a few words. */
+const said = i => { const q = question[i.id]; return i.a === null ? 'skipped' : q.type === 'order' ? 'a different order' : typeof i.a === 'number' ? q.options[i.a].text : i.a }
+
+/** One question in the review. It opens to show the answers and explanations. */
+function Row({ row: { item, first, state }, n, used, open, toggle }) {
+  const q = question[item.id], [tone, label] = STATES[state]
+  return <details className={'row-q tone-' + tone} open={open} onToggle={e => e.currentTarget.open !== open && toggle(item.id, e.currentTarget.open)}>
+    <summary><span className="n">{n}<span className="sr">. </span></span><span className="ask">{q.q}</span><span className="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[tone]} /></svg>{label}</span></summary>
+    <div className="inner"><p className="meta">{skill[q.skill].name}</p>{first && <p>First try: {said(first)}</p>}
+      <Explained item={item} ok={item.ok} as={null} /><div className="btns"><Similar q={q} used={used} link={item.ok} />{!item.ok && <a className="btn alt" href={'#' + lessonHash(skill[q.skill].lesson)}>Read this in the study guide</a>}</div></div></details>
+}
+
 export function Review({ t }) {
-  const { state } = useStore(), quiz = state.quizzes.find(z => String(z.t) === t), items = quiz?.items.filter(i => question[i.id]) || [], [all, setShow] = useState('all')
-  if (!items.length) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
-  const right = items.filter(i => i.ok).length, pct = Math.round(100 * right / items.length), missed = items.filter(i => !i.ok)
-  const used = items.map(i => i.id), byCh = chapters.map(c => { const x = items.filter(i => String(question[i.id].ch) === c.id); return { c, n: x.length, k: x.filter(i => i.ok).length } }).filter(x => x.n)
-  const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', items: missed.map(i => retryItem(question[i.id], i)), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
-  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(right === items.length ? 100 : Math.min(pct, 99))}</h1><p className="lead">{right} of {items.length} correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>Retry missed questions</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
+  const { state } = useStore(), all = withRedos(state.quizzes), quiz = all.find(z => String(z.t) === t || z.redos.some(r => String(r.t) === t))
+  const { rows, before, now, fixed, tried } = standing({ items: quiz?.items.filter(i => question[i.id]) || [], redos: quiz?.redos }), redone = tried > 0
+  const [show, setShow] = useState(redone ? 'redone' : 'all'), [open, setOpen] = useState([])
+  // Printing includes every answer, then puts the rows back.
+  useEffect(() => {
+    let was = null
+    const before = () => { was = [...document.querySelectorAll('.row-q:not([open])')]; for (const d of was) d.open = true }, after = () => { for (const d of was || []) d.open = false }
+    addEventListener('beforeprint', before); addEventListener('afterprint', after)
+    return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after) }
+  }, [])
+  if (!rows.length) return <main className="w narrow"><h1>That quiz isn't here</h1><p>It may be on another account or older than your last 60 quizzes.</p><a className="btn" href="#quiz">Start a new quiz</a></main>
+  const total = rows.length, pct = Math.round(100 * now / total), missed = rows.filter(r => !r.item.ok), used = rows.map(r => r.item.id)
+  const byCh = chapters.map(c => { const x = rows.filter(r => String(question[r.item.id].ch) === c.id); return { c, n: x.length, k: x.filter(r => r.item.ok).length } }).filter(x => x.n)
+  const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', of: quiz.t, items: missed.map(r => retryItem(question[r.item.id], r.item)), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
+  const tabs = [...(redone ? [['redone', 'Redone', r => r.first]] : []), ['all', 'All', () => true], ['missed', redone ? 'Still missed' : 'Missed', r => !r.item.ok]], shown = rows.filter(tabs.find(x => x[0] === show)[2]), ids = shown.map(r => r.item.id)
+  const toggle = (id, on) => setOpen(o => on ? [...new Set([...o, id])] : o.filter(x => x !== id))
+  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{redone ? `You fixed ${fixed} of ${tried}` : message(now === total ? 100 : Math.min(pct, 99))}</h1><p className="lead">{redone ? `First try: ${before} of ${total}. Now: ${now} of ${total}.` : `${now} of ${total} correct`}</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>{redone ? `Retry the ${missed.length} still missed` : 'Retry missed questions'}</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
     {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
-    <div className="bar"><h2>Review</h2><div className="bins"><button className={all === 'all' ? 'on' : ''} aria-pressed={all === 'all'} onClick={() => setShow('all')}>All ({items.length})</button><button className={all === 'missed' ? 'on' : ''} aria-pressed={all === 'missed'} disabled={!missed.length} onClick={() => setShow('missed')}>Missed ({missed.length})</button></div></div>
-    <div className="helpers">{items.some(i => usesTable(i.id)) && <TableButton />}<CalculatorButton /></div>
-    {items.map((it, n) => (all === 'all' || !it.ok) && <article className="q" key={it.id}><p className="meta">Question {n + 1}. {skill[question[it.id].skill].name}</p><p className={'verdict ' + (it.ok ? 'good' : 'bad')}>{it.ok ? 'Correct' : it.a === null ? 'No answer' : 'Not quite'}</p><Explained item={it} ok={it.ok} as="h3" /><div className="btns"><Similar q={question[it.id]} used={used} link={it.ok} />{!it.ok && <a className="btn alt" href={'#' + lessonHash(skill[question[it.id].skill].lesson)}>Read this in the study guide</a>}</div></article>)}
+    <div className="bar"><h2>Review</h2><div className="bins">{tabs.map(([k, name, has]) => { const n = rows.filter(has).length; return <button key={k} className={show === k ? 'on' : ''} aria-pressed={show === k} disabled={!n} onClick={() => setShow(k)}>{name} ({n})</button> })}</div></div>
+    <p className="hint">Choose a question to see your answer and why it's right or wrong.</p>
+    <div className="btns tools-row"><button className="btn alt" disabled={ids.every(id => open.includes(id))} onClick={() => setOpen([...new Set([...open, ...ids])])}>Open all</button><button className="btn alt" disabled={!ids.some(id => open.includes(id))} onClick={() => setOpen(open.filter(id => !ids.includes(id)))}>Close all</button>
+      <span className="helpers">{rows.some(r => usesTable(r.item.id)) && <TableButton />}<CalculatorButton /></span></div>
+    <div className="rows-q">{rows.map((r, i) => shown.includes(r) && <Row key={r.item.id} row={r} n={i + 1} used={used} open={open.includes(r.item.id)} toggle={toggle} />)}</div>
   </main>
 }

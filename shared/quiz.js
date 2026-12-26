@@ -100,3 +100,26 @@ export function skillStats(skills, questions, attempts) {
 }
 
 export const message = pct => pct === 100 ? 'Perfect Score!' : pct >= 80 ? 'Great Job!' : pct >= 60 ? 'Not Bad' : pct >= 40 ? 'Keep Practicing' : 'More Practice Needed'
+
+/**
+ * Put each redo of missed questions under the quiz it came from, oldest redo first.
+ * A redo whose quiz is gone counts as a quiz of its own. Newest quizzes come first.
+ */
+export function withRedos(quizzes) {
+  const all = Object.fromEntries(quizzes.filter(z => !z.of).map(z => [z.t, { ...z, redos: [] }])), alone = []
+  for (const z of quizzes.filter(z => z.of).sort((a, b) => a.t - b.t)) all[z.of] ? all[z.of].redos.push(z) : alone.push({ ...z, redos: [] })
+  return [...Object.values(all), ...alone].sort((a, b) => b.t - a.t)
+}
+
+/** The newest `n` quizzes, each with all of its redos. */
+export const newest = (quizzes, n = 60) => withRedos(quizzes).slice(0, n).flatMap(({ redos, ...z }) => [z, ...redos]).sort((a, b) => b.t - a.t)
+
+/** Where a quiz stands after its redos. `item` is the latest answer to each question, and `first` is set when that was a redo. */
+export function standing({ items, redos = [] }) {
+  const rows = items.map(first => {
+    const item = redos.map(z => z.items.find(i => i.id === first.id)).filter(Boolean).at(-1)
+    return item ? { item, first, state: item.ok ? 'fixed' : 'still' } : { item: first, state: first.ok ? 'right' : first.a === null ? 'skipped' : 'missed' }
+  })
+  const last = redos.at(-1)
+  return { rows, before: items.filter(i => i.ok).length, now: rows.filter(r => r.item.ok).length, fixed: last ? last.items.filter(i => i.ok).length : 0, tried: last ? last.items.length : 0 }
+}

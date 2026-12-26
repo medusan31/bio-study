@@ -18,6 +18,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Quizzes:** 270 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
 - **Quiz mix:** sliders under **Customize mix** set how much of a quiz comes from each chapter and from the 164 vocab words for Chapters 2 to 7. A line marks each default, and 0 turns a part off. By default, Chapter 2 gets a little more than the others and vocab is about 15% of a quiz. The mix is remembered in that browser.
 - **Typed answers:** 46 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
+- **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
 - **Vocab:** 177 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.

@@ -29,8 +29,9 @@ service cloud.firestore {
       match /quizzes/{id} {
         allow read, delete: if me(uid) || teacher();
         allow create: if me(uid)
-          && request.resource.data.keys().hasOnly(['t', 'items'])
+          && request.resource.data.keys().hasOnly(['t', 'items', 'of'])
           && request.resource.data.t is int
+          && request.resource.data.get('of', 0) is int
           && id == string(request.resource.data.t)
           && request.resource.data.items is list
           && request.resource.data.items.size() <= 500;

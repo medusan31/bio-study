@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gradeShort, gradeTyped, grade, normalize, readNumber } from '../shared/grade.js'
-import { MIX, makeItem, pickMix, pickQuiz, planMix, retryItem, share, similar, skillStats } from '../shared/quiz.js'
+import { MIX, makeItem, pickMix, pickQuiz, planMix, newest, retryItem, share, similar, skillStats, standing, withRedos } from '../shared/quiz.js'
 const load = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'))
 const Q = load('questions'), K = load('skills'), V = load('vocab'), G = load('guides'), terms = V.map(v => v.term)
 const by = w => Q.find(q => q.answers?.includes(w))
@@ -250,4 +250,14 @@ test('quiz mixes always add up', () => {
     if (!mix.V) assert.equal(p.vocab, 0, say)
     if (i % 10 === 0) { const quiz = pickMix(p, BANK); assert.equal(quiz.length, p.total); assert.equal(new Set(quiz.map(x => x.id)).size, p.total) }
   }
+})
+
+test('a redo belongs to the quiz it came from', () => {
+  const it = (id, ok, a = 1) => ({ id, a, ok }), first = { t: 1, items: [it('a', true), it('b', false), it('c', false), it('d', false, null)] }
+  const redo = { t: 3, of: 1, items: [it('b', true), it('c', false), it('d', false)] }, again = { t: 5, of: 1, items: [it('c', true), it('d', false, null)] }, other = { t: 4, items: [it('a', true)] }, lost = { t: 2, of: 99, items: [it('a', true)] }
+  assert.deepEqual(standing(first).rows.map(r => r.state), ['right', 'missed', 'missed', 'skipped']); assert.equal(standing(first).tried, 0)
+  const list = withRedos([again, other, redo, lost, first]); assert.deepEqual(list.map(z => [z.t, z.redos.map(r => r.t)]), [[4, []], [2, []], [1, [3, 5]]])
+  let s = standing({ ...first, redos: [redo] }); assert.deepEqual([s.before, s.now, s.fixed, s.tried], [1, 2, 1, 3]); assert.deepEqual(s.rows.map(r => r.state), ['right', 'fixed', 'still', 'still'])
+  s = standing(list[2]); assert.deepEqual([s.before, s.now, s.fixed, s.tried], [1, 3, 1, 2]); assert.deepEqual(s.rows.map(r => r.state), ['right', 'fixed', 'fixed', 'still'])
+  assert.deepEqual(newest([again, other, redo, first], 1).map(z => z.t), [4]); assert.deepEqual(newest([again, redo, first], 1).map(z => z.t), [5, 3, 1])
 })

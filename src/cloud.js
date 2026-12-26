@@ -1,4 +1,5 @@
 // Everything that talks to Firebase. Loaded only when sign-in is set up.
+import { newest } from '../shared/quiz.js'
 import { initializeApp } from 'firebase/app'
 import { OAuthProvider, connectAuthEmulator, deleteUser, getAuth, onAuthStateChanged, reauthenticateWithPopup, signInWithCredential, signInWithPopup, signOut } from 'firebase/auth'
 import { FieldPath, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
@@ -16,7 +17,7 @@ const KEEP = 1500
 const provider = () => { const p = new OAuthProvider('microsoft.com'); p.setCustomParameters({ tenant: microsoftTenant, prompt: 'select_account' }); return p }
 const student = uid => doc(db, 'users', uid)
 const quizzesOf = uid => collection(db, 'users', uid, 'quizzes')
-const lastQuizzes = async uid => (await getDocs(query(quizzesOf(uid), orderBy('t', 'desc'), limit(60)))).docs.map(d => ({ id: d.id, ...d.data() }))
+const lastQuizzes = async uid => newest((await getDocs(query(quizzesOf(uid), orderBy('t', 'desc'), limit(240)))).docs.map(d => ({ id: d.id, ...d.data() })))
 const clean = d => ({ attempts: d?.attempts || [], guide: d?.guide || {}, vocab: d?.vocab || {} })
 
 export const watch = fn => onAuthStateChanged(auth, fn)
@@ -39,11 +40,11 @@ export const saveProgress = (uid, values) => {
   return fields.length ? updateDoc(student(uid), 'updated', serverTimestamp(), ...fields) : Promise.resolve()
 }
 export const saveAttempts = (uid, list) => setDoc(student(uid), { attempts: arrayUnion(...list), updated: serverTimestamp() }, { merge: true })
-export const saveQuiz = (uid, quiz) => setDoc(doc(db, 'users', uid, 'quizzes', String(quiz.t)), { t: quiz.t, items: quiz.items })
+export const saveQuiz = (uid, quiz) => setDoc(doc(db, 'users', uid, 'quizzes', String(quiz.t)), { t: quiz.t, items: quiz.items, ...(quiz.of && { of: quiz.of }) })
 
-export async function removeQuiz(uid, t, attempts) {
+export async function removeQuiz(uid, times, attempts) {
   await updateDoc(student(uid), { attempts, updated: serverTimestamp() })
-  await deleteDoc(doc(db, 'users', uid, 'quizzes', String(t)))
+  for (const t of times) await deleteDoc(doc(db, 'users', uid, 'quizzes', String(t)))
 }
 
 const eraseQuizzes = async uid => { for (const d of (await getDocs(quizzesOf(uid))).docs) await deleteDoc(d.ref) }

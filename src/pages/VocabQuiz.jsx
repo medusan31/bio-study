@@ -1,27 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { gradeTyped, normalize } from '../../shared/grade.js'
-import { message } from '../../shared/quiz.js'
+import { message, standing } from '../../shared/quiz.js'
 import { alsoRight, gradeVocab, isFinals, keyOf, pickVocab, plain } from '../../shared/vocab.js'
 import { chapters, guideHash, lessonName, word, wordTerms, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { Ring } from './Quiz.jsx'
 
 const SAVED = 'biology-vocab-quiz'
-const read = who => { const r = local.get(SAVED, null); return r && r.who === who && Array.isArray(r.items) && r.items.length && r.items.every(i => word[i.k] && (!i.options || i.options.every(k => word[k]))) ? r : null }
+const valid = r => Array.isArray(r.items) && r.items.length > 0 && r.items.every(i => word[i.k] && (!i.options || i.options.every(k => word[k]))) && (!r.from || valid(r.from))
+const read = who => { const r = local.get(SAVED, null); return r && r.who === who && valid(r) ? r : null }
 const FINALS = words.filter(isFinals), CHOICES = [['S', 'Scientific method'], ...chapters.map(c => [c.id, `${c.id}. ${c.title}`])]
 
 export default function VocabQuiz() {
   const { state, setVocab } = useStore(), who = state.user?.uid || '', [run, setRun] = useState(() => read(who))
   useEffect(() => { local.set(SAVED, run && { ...run, who }) }, [run, who])
-  const start = (pool, n) => { setRun({ items: pickVocab(pool, n, state.vocab, words), at: 0, shown: false, done: false }); scrollTo(0, 0) }
+  // A redo of missed words keeps the results it came from, so the score is still for the whole quiz.
+  const start = (pool, n, from) => { setRun({ items: pickVocab(pool, n, state.vocab, words), at: 0, shown: false, done: false, from }); scrollTo(0, 0) }
   // Missed words go on the review list. Only typing a word from memory marks it as known.
   const finish = items => {
     for (const i of items) { const { ok } = gradeVocab(i, word[i.k], wordTerms); if (!ok) setVocab(i.k, 0); else if (!i.options) setVocab(i.k, 1) }
     setRun({ ...run, items, done: true }); scrollTo(0, 0)
   }
   if (!run) return <Setup start={start} known={state.vocab} />
-  if (run.done) return <Results items={run.items} again={pool => start(pool, pool.length)} fresh={() => { setRun(null); scrollTo(0, 0) }} />
-  return <Run run={run} setRun={setRun} finish={finish} quit={() => setRun(null)} />
+  if (run.done) return <Results run={run} again={(pool, from) => start(pool, pool.length, from)} fresh={() => { setRun(null); scrollTo(0, 0) }} />
+  return <Run run={run} setRun={setRun} finish={finish} quit={() => setRun(run.from ? { ...run.from, done: true } : null)} />
 }
 
 function Setup({ start, known }) {
@@ -68,11 +70,16 @@ function Verdict({ item, w }) {
     {other && <p>{item.options ? 'The meaning you chose is for ' : 'You typed '}<b>{plain(other)}</b>{item.options ? '.' : `, which means: ${other.def}`}</p>}</div>
 }
 
-function Results({ items, again, fresh }) {
-  const marked = items.map(i => ({ w: word[i.k], ok: gradeVocab(i, word[i.k], wordTerms).ok })), right = marked.filter(m => m.ok).length, missed = marked.filter(m => !m.ok).map(m => m.w), pct = Math.round(100 * right / items.length)
+const marks = items => items.map(i => ({ id: i.k, a: i.a, ok: gradeVocab(i, word[i.k], wordTerms).ok }))
+/** The first quiz's items, followed by each redo's. */
+const tries = run => run.from ? [...tries(run.from), run.items] : [run.items]
+
+function Results({ run, again, fresh }) {
+  const [first, ...redos] = tries(run).map(marks), items = first, stand = standing({ items: first, redos: redos.map(items => ({ items })) }), redone = redos.length > 0
+  const marked = stand.rows.map(r => ({ w: word[r.item.id], ok: r.item.ok })), right = marked.filter(m => m.ok).length, missed = marked.filter(m => !m.ok).map(m => m.w), pct = Math.round(100 * right / items.length)
   const lessons = [...new Set(marked.map(m => m.w.lesson))].sort().map(l => { const all = marked.filter(m => m.w.lesson === l); return { l, n: all.length, k: all.filter(m => m.ok).length, bad: all.filter(m => !m.ok).map(m => m.w) } })
   const work = lessons.filter(x => x.bad.length).sort((a, b) => b.bad.length - a.bad.length || a.k / a.n - b.k / b.n), good = lessons.filter(x => !x.bad.length)
-  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{message(missed.length ? Math.min(pct, 99) : 100)}</h1><p className="lead">{right} of {items.length} words correct</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={() => again(missed)}>Practice the ones I missed</button>}<button className={missed.length ? 'btn alt' : 'btn'} onClick={fresh}>New vocab quiz</button><a className="btn alt" href="#crosswords">Crosswords</a></div></div></section>
+  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{redone ? `You fixed ${stand.fixed} of ${stand.tried}` : message(missed.length ? Math.min(pct, 99) : 100)}</h1><p className="lead">{redone ? `First try: ${stand.before} of ${items.length} words. Now: ${right} of ${items.length}.` : `${right} of ${items.length} words correct`}</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={() => again(missed, run)}>{redone ? `Practice the ${missed.length} still missed` : 'Practice the ones I missed'}</button>}<button className={missed.length ? 'btn alt' : 'btn'} onClick={fresh}>New vocab quiz</button><a className="btn alt" href="#crosswords">Crosswords</a></div></div></section>
     {work.length > 0 && <><h2>Lessons to work on</h2>{work.map(({ l, n, k, bad }) => <section className="q" key={l}><div className="bar"><h3>{lessonName[l]}</h3><span>{k} of {n} correct</span></div><dl className="missed">{bad.map(w => <div key={keyOf(w)}><dt>{plain(w)}</dt><dd>{w.def}</dd></div>)}</dl>{l !== 'S' && <a href={`#${guideHash(bad[0].ch)}-words`}>Review the Chapter {bad[0].ch} words</a>}</section>)}</>}
     {good.length > 0 && <><h2 style={{ marginTop: 32 }}>No misses</h2><ul className="plain">{good.map(({ l, n }) => <li key={l}>{lessonName[l]} ({n} of {n})</li>)}</ul></>}</main>
 }
