@@ -34,8 +34,8 @@ const readPool = () => { const p = local.get('biology-pool', null); return p && 
 const some = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** A slider for how many questions go into the pool, with a line at its default. It catches on the default when dragged close to it. */
-function PoolSlider({ name, id, value, onChange }) {
-  const usual = POOL[id], max = LIMITS[id], move = v => onChange(Math.abs(v - usual) <= 1 && Math.abs(v - value) > 1 ? usual : v)
+export function PoolSlider({ name, usual, max, value, onChange }) {
+  const move = v => onChange(Math.abs(v - usual) <= 1 && Math.abs(v - value) > 1 ? usual : v)
   return <label className={'mix' + (value ? '' : ' off')}><span><span>{name}</span><b>{value} of {max}</b></span>
     <span className="rail" style={{ '--usual': usual / max }}><input type="range" min="0" max={max} value={value} aria-valuetext={`${value} of ${max}`} onChange={e => move(+e.target.value)} /></span></label>
 }
@@ -63,8 +63,8 @@ function Setup({ chapter, weakOnly, weak, start, old, resume, attempts }) {
       <ul className="inside">{chapters.filter(c => pool[c.id]).map(c => <li key={c.id}>Chapter {c.id}: <b>{pool[c.id]}</b></li>)}{plan.words > 0 && <li>Vocab: <b>{plan.words}</b></li>}{!plan.size && <li>Empty. Every slider is at 0.</li>}</ul>
       <div className="btns"><button className="btn alt" aria-expanded={open} aria-controls="pool" onClick={() => setOpen(!open)}>{open ? 'Hide sliders' : 'Customize pool'}</button>{(open || !usual) && <button className="btn alt" disabled={usual} onClick={() => setPool(POOL)}>Reset to defaults</button>}{open && <button className="btn alt" disabled={same(LIMITS)} onClick={() => setPool(LIMITS)}>Add everything</button>}</div>
       {open && <div id="pool"><p className="hint">Each slider sets how many questions go into the pool. Moving one doesn't change the others. <span className="key" /> marks the default.</p>
-        {chapters.map(c => <PoolSlider key={c.id} id={c.id} name={`${c.id}. ${c.title}`} value={pool[c.id]} onChange={v => setPool({ ...pool, [c.id]: v })} />)}
-        <PoolSlider id="V" name="Vocab, where you type the word" value={pool.V} onChange={v => setPool({ ...pool, V: v })} />
+        {chapters.map(c => <PoolSlider key={c.id} usual={POOL[c.id]} max={LIMITS[c.id]} name={`${c.id}. ${c.title}`} value={pool[c.id]} onChange={v => setPool({ ...pool, [c.id]: v })} />)}
+        <PoolSlider usual={POOL.V} max={LIMITS.V} name="Vocab, where you type the word" value={pool.V} onChange={v => setPool({ ...pool, V: v })} />
         <p className="hint">Vocab words come from the chapters in your pool. If every chapter is at 0, they come from all six.</p></div>}
       {plan.words < pool.V && <p className="hint" role="status">The chapters in your pool have {some(plan.words, 'vocab word')}, so that's how many go in.</p>}</fieldset>}
     {max > 0 && <fieldset><legend>How many questions?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === max ? `All ${p}` : p}</button>)}

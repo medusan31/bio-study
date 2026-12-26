@@ -1,27 +1,67 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as cw from '../../shared/crossword.js'
-import { letters, plain } from '../../shared/vocab.js'
-import { crosswords, word } from '../data.js'
+import { canCross, make } from '../../shared/layout.js'
+import { isFinals, letters, plain } from '../../shared/vocab.js'
+import { chapters, crosswords, word, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
+import { PoolSlider } from './Quiz.jsx'
 
 // The timer stops by itself after this long without a key, tap, scroll or mouse move.
 const AWAY = 3 * 60 * 1000
 const SAVED = 'biology-crosswords', SIZE = 36
-const readAll = who => { const s = local.get(SAVED, null); return s?.who === who ? s.puzzles : {} }
-const name = p => p.id.startsWith('finals') ? p.title : `Chapter ${p.id}: ${p.title}`
+// `puzzles` holds the student's letters, and `made` holds the puzzles that were made for them.
+const readSaved = who => { const s = local.get(SAVED, null); return s?.who === who ? { made: {}, ...s } : { who, puzzles: {}, made: {} } }
+const readAll = who => readSaved(who).puzzles
+const readMade = (who, id) => { const p = readSaved(who).made[id]; return p?.entries.length && p.entries.every(e => word[e.k]) ? p : null }
+/** Save a new puzzle in place of the last one, with no letters filled in. */
+const saveMade = (who, p) => { const s = readSaved(who), { [p.id]: _, ...puzzles } = s.puzzles; local.set(SAVED, { ...s, puzzles, made: { ...s.made, [p.id]: p } }); return p }
+const name = p => MADE[p.id] || `Chapter ${p.id}: ${p.title}`
+const hasLetters = g => Object.values(g?.fill || {}).some(Boolean)
+
+const MADE = { finals: 'Final study', custom: 'Custom crossword' }
+const usable = words.filter(canCross), finals = usable.filter(isFinals)
+// Three words from each chapter on the finals list, so no chapter takes over.
+const EVEN = Object.fromEntries([...new Set(finals.map(w => w.ch))].map(ch => [ch, Math.min(...[...new Set(finals.map(w => w.ch))].map(c => finals.filter(w => w.ch === c).length))]))
+const makeFinals = who => saveMade(who, { id: 'finals', ...make(finals, EVEN, 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) })
+
+// The custom crossword's word pool. S is the scientific method.
+const POOL = { 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10, S: 4 }, PARTS = [...chapters.map(c => [c.id, `${c.id}. ${c.title}`]), ['S', 'Scientific method']]
+const LIMITS = Object.fromEntries(PARTS.map(([id]) => [id, usable.filter(w => w.ch === id).length])), COUNTS = [8, 12, 16, 20], LEAST = 5
+const readSetup = () => { const s = local.get('biology-crossword-pool', null); return s && PARTS.every(([k]) => Number.isInteger(s.pool?.[k]) && s.pool[k] >= 0 && s.pool[k] <= LIMITS[k]) && COUNTS.includes(s.want) ? s : { pool: POOL, want: 12, bank: false } }
+const makeCustom = (who, { pool, want, bank }) => saveMade(who, { id: 'custom', want, bank, ...make(usable, pool, want, { old: readMade(who, 'custom')?.entries.map(e => e.k) }) })
 const sizes = w => `(${plain(w).split(/[ -]/).map(x => x.length).join(', ')})`
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export default function Crosswords() {
   const { state } = useStore(), saved = readAll(state.user?.uid || '')
   return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here or print them. Leave out spaces and hyphens.</p>
-    <div className="rows">{crosswords.map(p => { const s = saved[p.id], started = s && Object.keys(s.fill).length > 0
-      return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{p.id.startsWith('finals') && ' from the finals list'}{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
+    <div className="rows">{[['finals', '14 words from the finals list, new each time'], ['custom', 'Choose the chapters and the size']].map(([id, text]) => <a key={id} href={'#crossword-' + (id === 'custom' ? 'setup' : id)}><h2>{MADE[id]}</h2><p>{text}{saved[id]?.done ? '. Finished' : hasLetters(saved[id]) ? '. Started' : ''}</p></a>)}
+      {crosswords.map(p => { const s = saved[p.id], started = hasLetters(s)
+      return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
 }
 
 export function Crossword({ id }) {
+  const { state } = useStore(), who = state.user?.uid || '', kind = id.startsWith('finals') ? 'finals' : id
+  const [made, setMade] = useState(() => MADE[kind] ? readMade(who, kind) || (kind === 'finals' ? makeFinals(who) : null) : null), [turn, setTurn] = useState(0)
+  if (kind === 'setup' || (kind === 'custom' && !made)) return <Setup who={who} ready={p => { if (kind === 'custom') setMade(p); else location.hash = 'crossword-custom' }} />
+  if (made) return <Puzzle key={turn} p={made} fresh={() => { setMade(kind === 'finals' ? makeFinals(who) : makeCustom(who, readSetup())); setTurn(turn + 1) }} />
   const p = crosswords.find(c => c.id === id)
   return p ? <Puzzle p={p} /> : <main className="w narrow"><h1>That crossword isn't here</h1><a className="btn" href="#crosswords">See all crosswords</a></main>
+}
+
+function Setup({ who, ready }) {
+  const [setup, setAll] = useState(readSetup), { pool, want, bank } = setup, old = readSaved(who).puzzles.custom, total = PARTS.reduce((n, [k]) => n + pool[k], 0), [short, setShort] = useState(false)
+  const set = x => { const next = { ...setup, ...x }; setAll(next); local.set('biology-crossword-pool', next); setShort(false) }, same = p => PARTS.every(([k]) => p[k] === pool[k])
+  const go = () => { const p = makeCustom(who, setup); if (p.entries.length < 3) return setShort(true); ready(p) }
+  return <main className="w narrow"><h1>Custom crossword</h1><p className="lead">Choose which chapters the words come from. Each puzzle is new.</p>
+    {readMade(who, 'custom') && hasLetters(old) && !old.done && <div className="notice"><p>You have a custom crossword in progress. Making a new one replaces it.</p><a className="btn" href="#crossword-custom">Continue it</a></div>}
+    <fieldset><legend>Word pool: {total}</legend><p className="hint">Each slider sets how many random words from that chapter go into the pool. <span className="key" /> marks the default.</p>
+      {PARTS.map(([k, t]) => <PoolSlider key={k} name={t} usual={POOL[k]} max={LIMITS[k]} value={pool[k]} onChange={v => set({ pool: { ...pool, [k]: v } })} />)}
+      <div className="btns"><button className="btn alt" disabled={same(POOL)} onClick={() => set({ pool: POOL })}>Reset to defaults</button><button className="btn alt" disabled={same(LIMITS)} onClick={() => set({ pool: LIMITS })}>Add everything</button></div></fieldset>
+    <fieldset><legend>How many words in the puzzle?</legend><div className="bins big">{COUNTS.map(n => <button key={n} aria-pressed={want === n} className={want === n ? 'on' : ''} onClick={() => set({ want: n })}>{n}</button>)}</div><p className="hint">The puzzle takes words from the pool, and each chapter keeps its share. {total < want ? `Your pool has ${total}, so the puzzle can't have more than that.` : 'Now and then a word won\'t fit, so you may get one or two fewer.'}</p></fieldset>
+    <label className="ck"><input type="checkbox" checked={bank} onChange={e => set({ bank: e.target.checked })} /><span>Show a word bank under the puzzle</span></label>
+    {short && <p className="error" role="alert">Those words don't cross each other. Add a few more and try again.</p>}
+    <button className="btn go" disabled={total < LEAST} onClick={go}>{total < LEAST ? `Add at least ${LEAST} words` : 'Make my crossword'}</button></main>
 }
 
 function useTouch() {
@@ -48,14 +88,14 @@ function Popup({ title, children, close }) {
   return <dialog ref={box} className="popup" aria-label={title} onCancel={e => { e.preventDefault(); close() }}><h2>{title}</h2>{children}</dialog>
 }
 
-function Puzzle({ p }) {
+function Puzzle({ p, fresh }) {
   const { state } = useStore(), who = state.user?.uid || '', b = useMemo(() => cw.build(p, word), [p]), touch = useTouch()
   const [g, setGame] = useState(() => { const s = readAll(who)[p.id], g = { ...cw.start(b), ...s, skip: local.get('biology-skip', true) }; return b.cells[g.at.k] ? g : cw.start(b) })
-  const [popup, setPopup] = useState(''), [paused, setPaused] = useState(false), [bank, setBank] = useState(false), [timer, setTimer] = useState(() => local.get('biology-timer', true))
+  const [popup, setPopup] = useState(''), [paused, setPaused] = useState(false), [bank, setBank] = useState(!!p.bank), [timer, setTimer] = useState(() => local.get('biology-timer', true))
   const board = useRef(), lists = useRef({}), latest = useRef(g), now = cw.entryAt(b, g), cross = b.entries[b.cells[g.at.k][g.at.dir === 'down' ? 'across' : 'down']]
   const all = b.list.map(c => c.k), last = useRef({ at: Date.now(), time: g.time }), sit = () => board.current?.focus({ preventScroll: true })
 
-  useEffect(() => { local.set(SAVED, { who, puzzles: { ...readAll(who), [p.id]: g } }) }, [g, who, p.id])
+  useEffect(() => { const s = readSaved(who); local.set(SAVED, { ...s, puzzles: { ...s.puzzles, [p.id]: g } }) }, [g, who, p.id])
   // Wait for the page to take focus first, then move it to the grid.
   useEffect(() => { const t = setTimeout(sit); return () => clearTimeout(t) }, [])
   useEffect(() => {
@@ -110,7 +150,7 @@ function Puzzle({ p }) {
   const typed = new Set(b.entries.map(e => e.keys.map(k => g.fill[k] || '_').join('')))
   const restart = () => { act(x => ({ ...cw.start(b), instant: x.instant, skip: x.skip })); last.current = { at: Date.now(), time: 0 }; setPopup(''); sit() }
   // With no letters there is nothing to lose, so it doesn't ask first.
-  const askRestart = () => Object.values(g.fill).some(Boolean) ? setPopup('restart') : restart()
+  const askRestart = () => hasLetters(g) ? setPopup('restart') : restart(), askFresh = () => hasLetters(g) && !g.done ? setPopup('fresh') : fresh()
   const pause = on => { setPaused(on); if (!on) sit() }
 
   const clue = <div className="clue noprint"><button aria-label="Previous clue" onClick={() => { act(x => cw.nextClue(b, x, -1)); sit() }}>‹</button>
@@ -120,7 +160,7 @@ function Puzzle({ p }) {
     <li key={e.i} data-i={e.i} className={(now === e ? 'now' : cross === e ? 'also' : '') + (e.keys.every(k => g.fill[k]) ? ' full' : '')}><button aria-current={now === e ? 'true' : undefined} onClick={() => go(e.i)}><b>{e.n}</b><span>{e.w.def} {sizes(e.w)}</span></button></li>)}</ol></section>
   const mark = { right: ', checked and right', wrong: ', wrong', shown: ', revealed' }
 
-  return <main className={'w cross' + (touch ? ' touch' : '')}><div className="cross-top"><a className="noprint" href="#crosswords">All crosswords</a><h1>{name(p)}</h1></div>
+  return <main className={'w cross' + (touch ? ' touch' : '')}><div className="cross-top"><a className="noprint" href="#crosswords">All crosswords</a>{fresh && <button className="link noprint" onClick={askFresh}>New puzzle</button>}{p.id === 'custom' && <a className="noprint" href="#crossword-setup">Change the words</a>}<h1>{name(p)}</h1></div>
     <div className="tools-x noprint">{timer && <button className="time" disabled={g.done} aria-label={`Pause. Time ${clock(g.time)}`} onClick={() => pause(true)}>{clock(g.time)}{!g.done && <i aria-hidden="true" />}</button>}
       <Menu label="Help"><h3>Check</h3>{help('Square', x => cw.check(b, x, [x.at.k]))}{help('Word', x => cw.check(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.check(b, x, all))}
         <h3>Reveal</h3>{help('Square', x => cw.reveal(b, x, [x.at.k]))}{help('Word', x => cw.reveal(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.reveal(b, x, all))}
@@ -141,8 +181,9 @@ function Puzzle({ p }) {
       {bank && <section className="bank"><h2>Word bank</h2><p>{[...b.entries].sort((x, y) => plain(x.w).localeCompare(plain(y.w))).map(e => <span key={e.i} className={typed.has(letters(e.w)) ? 'used' : ''}>{plain(e.w)}</span>)}</p></section>}</div>
       <div className="lists">{clues('across')}{clues('down')}</div></div>
     {touch && <div className="kb noprint">{clue}{!g.done && ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => <div className="kb-row" key={r}>{[...r].map(c => <button key={c} onClick={() => act(x => cw.type(b, x, c))}>{c}</button>)}{i === 2 && <button className="big" aria-label="Delete" onClick={() => act(x => cw.erase(b, x))}>⌫</button>}</div>)}</div>}
-    {popup === 'done' && <Popup title={Object.values(g.marks).includes('shown') ? 'Puzzle finished' : 'You solved it!'} close={() => setPopup('')}><p>{timer ? `Your time was ${clock(g.time)}` : 'Every square is right'}{g.helped ? '.' : ', with no checks or reveals.'}</p><div className="btns"><button className="btn" onClick={() => setPopup('')}>See the puzzle</button><a className="btn alt" href="#crosswords">More crosswords</a></div></Popup>}
+    {popup === 'done' && <Popup title={Object.values(g.marks).includes('shown') ? 'Puzzle finished' : 'You solved it!'} close={() => setPopup('')}><p>{timer ? `Your time was ${clock(g.time)}` : 'Every square is right'}{g.helped ? '.' : ', with no checks or reveals.'}</p><div className="btns">{fresh && <button className="btn" onClick={fresh}>New puzzle</button>}<button className={fresh ? 'btn alt' : 'btn'} onClick={() => setPopup('')}>See the puzzle</button><a className="btn alt" href="#crosswords">More crosswords</a></div></Popup>}
     {popup === 'almost' && <Popup title="Almost there" close={() => { setPopup(''); sit() }}><p>The puzzle is full, but at least one square is wrong.</p><div className="btns"><button className="btn" onClick={() => { setPopup(''); sit() }}>Keep trying</button></div></Popup>}
+    {popup === 'fresh' && <Popup title="Make a new puzzle?" close={() => setPopup('')}><p>It replaces this one, and your letters will be erased.</p><div className="btns"><button className="btn danger" onClick={fresh}>New puzzle</button><button className="btn alt" onClick={() => setPopup('')}>Keep this one</button></div></Popup>}
     {popup === 'restart' && <Popup title="Restart this crossword?" close={() => setPopup('')}><p>This erases every letter and restarts the timer.</p><div className="btns"><button className="btn danger" onClick={restart}>Restart</button><button className="btn alt" onClick={() => setPopup('')}>Keep it</button></div></Popup>}
     {paused && <Popup title={paused === 'away' ? 'Still there?' : 'Paused'} close={() => pause(false)}><p>{paused === 'away' && 'The timer stopped because nothing happened for a while. '}Your time so far is {clock(g.time)}.</p><div className="btns"><button className="btn" onClick={() => pause(false)}>Continue</button>{paused === 'away' && <button className="btn alt" onClick={() => { setPaused(false); askRestart() }}>Restart</button>}</div></Popup>}</main>
 }

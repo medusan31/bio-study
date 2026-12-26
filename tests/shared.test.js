@@ -1,7 +1,8 @@
 import { elements, findable } from '../shared/elements.js'
 import * as cw from '../shared/crossword.js'
+import { canCross, make } from '../shared/layout.js'
 import { calculate } from '../shared/calc.js'
-import { alsoRight, gradeVocab, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
+import { alsoRight, gradeVocab, isFinals, keyOf, letters, pickVocab, plain } from '../shared/vocab.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -97,24 +98,35 @@ test('vocab meanings do not contain the whole answer', () => {
   for (const w of W) assert.ok(!plain(w).toLowerCase().split(/[ -]/).every(p => new RegExp(`\\b${p}s?\\b`, 'i').test(w.def)), w.term)
 })
 
-test('crosswords are laid out correctly', () => {
-  assert.equal(X.length, 8)
-  for (const p of X) {
-    const at = {}, seen = new Set(p.entries.map(e => e.k))
-    assert.equal(seen.size, p.entries.length); assert.ok(p.entries.length >= 11, p.title)
-    for (const e of p.entries) [...letters(W.find(w => keyOf(w) === e.k))].forEach((c, i) => {
-      const x = e.x + (e.dir === 'across' ? i : 0), y = e.y + (e.dir === 'down' ? i : 0)
-      assert.ok(x < p.w && y < p.h); assert.ok(!at[[x, y]] || at[[x, y]] === c, p.title); at[[x, y]] = c
-    })
-    // Every run of letters must be a word with a clue.
-    const runs = []
-    for (const [dir, w, h] of [['across', p.w, p.h], ['down', p.h, p.w]]) for (let b = 0; b < h; b++) for (let a = 0, s = ''; a <= w; a++) { const c = at[dir === 'across' ? [a, b] : [b, a]]; if (c) s += c; else { if (s.length > 1) runs.push(`${dir} ${dir === 'across' ? [a - s.length, b] : [b, a - s.length]} ${s}`); s = '' } }
-    assert.deepEqual(runs.sort(), p.entries.map(e => `${e.dir} ${[e.x, e.y]} ${letters(W.find(w => keyOf(w) === e.k))}`).sort(), p.title)
-    // Every word must connect to the rest.
-    const todo = [Object.keys(at)[0]], done = new Set(todo)
-    while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const k of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(String)) if (at[k] && !done.has(k)) { done.add(k); todo.push(k) } }
-    assert.equal(done.size, Object.keys(at).length, p.title)
+function sound(p, least) {
+  const at = {}, seen = new Set(p.entries.map(e => e.k))
+  assert.equal(seen.size, p.entries.length); assert.ok(p.entries.length >= least, `${p.title} ${p.entries.length}`)
+  for (const e of p.entries) [...letters(W.find(w => keyOf(w) === e.k))].forEach((c, i) => {
+    const x = e.x + (e.dir === 'across' ? i : 0), y = e.y + (e.dir === 'down' ? i : 0)
+    assert.ok(x < p.w && y < p.h); assert.ok(!at[[x, y]] || at[[x, y]] === c, p.title); at[[x, y]] = c
+  })
+  // Every run of letters must be a word with a clue.
+  const runs = []
+  for (const [dir, w, h] of [['across', p.w, p.h], ['down', p.h, p.w]]) for (let b = 0; b < h; b++) for (let a = 0, s = ''; a <= w; a++) { const c = at[dir === 'across' ? [a, b] : [b, a]]; if (c) s += c; else { if (s.length > 1) runs.push(`${dir} ${dir === 'across' ? [a - s.length, b] : [b, a - s.length]} ${s}`); s = '' } }
+  assert.deepEqual(runs.sort(), p.entries.map(e => `${e.dir} ${[e.x, e.y]} ${letters(W.find(w => keyOf(w) === e.k))}`).sort(), p.title)
+  // Every word must connect to the rest.
+  const todo = [Object.keys(at)[0]], done = new Set(todo)
+  while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const k of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(String)) if (at[k] && !done.has(k)) { done.add(k); todo.push(k) } }
+  assert.equal(done.size, Object.keys(at).length, p.title)
+}
+
+test('crosswords are laid out correctly', () => { assert.equal(X.length, 6); for (const p of X) sound(p, 11) })
+
+test('made crosswords connect, keep a mix of chapters and never use two words for one clue', () => {
+  const usable = W.filter(canCross), finals = usable.filter(isFinals), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
+  const even = Object.fromEntries(['S', '2', '3', '4', '5'].map(ch => [ch, 5])); let last = []
+  for (let i = 0; i < 12; i++) {
+    const p = make(finals, even, 14, { old: last }); sound(p, 13); last = p.entries.map(e => e.k)
+    const c = counts(p); assert.ok(Object.keys(c).length >= 4 && Math.max(...Object.values(c)) <= 5, JSON.stringify(c)); assert.ok(p.entries.every(e => isFinals(byKey[e.k])))
   }
+  for (const want of [8, 12, 16, 20]) for (let i = 0; i < 4; i++) { const p = make(usable, { 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10, S: 4 }, want); sound(p, want - 2); assert.ok(p.entries.length <= want && p.w <= 17 && p.h <= 23) }
+  for (let i = 0; i < 6; i++) { const p = make(usable, { 2: 0, 3: 0, 4: 30, 5: 0, 6: 0, 7: 0, S: 0 }, 16), t = p.entries.map(e => byKey[e.k]); assert.ok(t.every(w => w.ch === '4')); for (const a of t) for (const b of t) assert.ok(!alsoRight(a).includes(b.term), a.term + b.term) }
+  sound(make(usable, { 5: 5 }, 8), 1)
 })
 
 // Two words that cross at A:  C A T   (across)
