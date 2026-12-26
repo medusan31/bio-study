@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../../shared/grade.js'
 import { POOL, chapterPool, message, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, shuffle, skillStats, standing, withRedos } from '../../shared/quiz.js'
 import { allQuestions, allSkills, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
-import { local, useStore } from '../store.jsx'
+import { local, useStore, WEAK_CLEARED } from '../store.jsx'
 import { CalculatorButton } from '../parts/Calculator.jsx'
 import { BiomeButton } from '../parts/Biomes.jsx'
 import { TableButton } from '../parts/Elements.jsx'
@@ -16,8 +16,8 @@ const usesTable = id => ['atoms', 'rings', 'bonds'].includes(question[id].skill)
 const usesBiomes = id => ['biomes-1', 'biomes-3', 'biomes-4'].includes(id)
 
 export function useWeak() {
-  const { state } = useStore()
-  return useMemo(() => skillStats(allSkills, allQuestions, state.attempts), [state.attempts])
+  const { state } = useStore(), since = state.guide[WEAK_CLEARED]
+  return useMemo(() => skillStats(allSkills, allQuestions, state.attempts, since), [state.attempts, since])
 }
 
 export default function Quiz({ chapter, weakOnly, fresh }) {
@@ -139,13 +139,15 @@ export function Review({ t }) {
   const byCh = chapters.map(c => { const x = rows.filter(r => String(question[r.item.id].ch) === c.id); return { c, n: x.length, k: x.filter(r => r.item.ok).length } }).filter(x => x.n)
   const retry = () => { local.set(DRAFT, { who: state.user?.uid || '', of: quiz.t, items: missed.map(r => retryItem(question[r.item.id], r.item)), at: 0, instant: local.get('biology-instant', false), checked: [] }); location.hash = 'quiz' }
   const tabs = [...(redone ? [['redone', 'Redone', r => r.first]] : []), ['all', 'All', () => true], ['missed', redone ? 'Still missed' : 'Missed', r => !r.item.ok]], shown = rows.filter(tabs.find(x => x[0] === show)[2]), ids = shown.map(r => r.item.id)
+  const redo = redone ? `Retry the ${missed.length} still missed` : 'Retry missed questions'
   const toggle = (id, on) => setOpen(o => on ? [...new Set([...o, id])] : o.filter(x => x !== id))
-  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{redone ? `You fixed ${fixed} of ${tried}` : message(now === total ? 100 : Math.min(pct, 99))}</h1><p className="lead">{redone ? `First try: ${before} of ${total}. Now: ${now} of ${total}.` : `${now} of ${total} correct`}</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>{redone ? `Retry the ${missed.length} still missed` : 'Retry missed questions'}</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
+  return <main className="w narrow"><section className="score"><Ring pct={pct} /><div><h1>{redone ? `You fixed ${fixed} of ${tried}` : message(now === total ? 100 : Math.min(pct, 99))}</h1><p className="lead">{redone ? `First try: ${before} of ${total}. Now: ${now} of ${total}.` : `${now} of ${total} correct`}</p><div className="btns">{missed.length > 0 && <button className="btn" onClick={retry}>{redo}</button>}<a className="btn alt" href="#quiz-new">New quiz</a></div></div></section>
     {byCh.length > 1 && <section className="bars" aria-label="Score by chapter">{byCh.map(({ c, n, k }) => <div key={c.id}><span>{c.id}. {c.title}</span><div className="track"><i style={{ width: `${100 * k / n}%` }} /></div><b>{k}/{n}</b></div>)}</section>}
     <div className="bar"><h2>Review</h2><div className="bins">{tabs.map(([k, name, has]) => { const n = rows.filter(has).length; return <button key={k} className={show === k ? 'on' : ''} aria-pressed={show === k} disabled={!n} onClick={() => setShow(k)}>{name} ({n})</button> })}</div></div>
     <p className="hint">Choose a question to see your answer and why it's right or wrong.</p>
     <div className="btns tools-row"><button className="btn alt" disabled={ids.every(id => open.includes(id))} onClick={() => setOpen([...new Set([...open, ...ids])])}>Open all</button><button className="btn alt" disabled={!ids.some(id => open.includes(id))} onClick={() => setOpen(open.filter(id => !ids.includes(id)))}>Close all</button>
       <span className="helpers">{rows.some(r => usesTable(r.item.id)) && <TableButton />}{rows.some(r => usesBiomes(r.item.id)) && <BiomeButton />}<CalculatorButton /></span></div>
     <div className="rows-q">{rows.map((r, i) => shown.includes(r) && <Row key={r.item.id} row={r} n={i + 1} used={used} open={open.includes(r.item.id)} toggle={toggle} />)}</div>
+    <div className="btns end">{missed.length > 0 && <button className="btn" onClick={retry}>{redo}</button>}<a className="btn alt" href="#quiz-new">New quiz</a><a className="btn alt" href="#home">Go home</a></div>
   </main>
 }

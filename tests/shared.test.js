@@ -289,3 +289,10 @@ test('consumer and heterotroph are both right, and so are producer and autotroph
   for (const t of ['Autotroph', 'Primary producer']) { for (const a of ['producer', 'primary producer', 'autotroph']) assert.ok(right(t, a), t + a); assert.ok(!right(t, 'consumer')) }
   const q = Q.find(q => q.id === 'producers-5'); for (const a of ['consumer', 'heterotroph']) assert.ok(gradeTyped(q, a, terms).ok)
 })
+
+test('clearing weak spots keeps the score, and a new miss brings one back', () => {
+  const ids = Q.filter(q => q.skill === 'ph').map(q => q.id), ph = (list, since) => skillStats(K, Q, list, since).find(s => s.id === 'ph')
+  const old = [{ id: ids[0], ok: false, t: 5 }, { id: ids[1], ok: true, t: 5 }]
+  assert.equal(ph(old).weak, true); assert.deepEqual([ph(old, 5).weak, ph(old, 5).tries, ph(old, 5).right], [false, 2, 1])
+  assert.equal(ph([...old, { id: ids[2], ok: true, t: 6 }], 5).weak, false); assert.equal(ph([...old, { id: ids[2], ok: false, t: 6 }], 5).weak, true)
+})

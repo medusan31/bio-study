@@ -5,6 +5,8 @@ import { SIGN_IN, question, terms } from './data.js'
 
 const Store = createContext(null)
 export const useStore = () => useContext(Store)
+// When the student last cleared their weak spots. It is kept with the study guide answers, so it saves and syncs like them.
+export const WEAK_CLEARED = 'weak-cleared'
 
 const KEY = 'biology-guest'
 const empty = () => ({ user: null, quizzes: [], attempts: [], guide: {}, vocab: {} })
@@ -78,6 +80,7 @@ export function StoreProvider({ children }) {
     }
     return {
       setGuide: (ref, value) => save('guide', { [ref]: value }),
+      clearWeak: () => save('guide', { [WEAK_CLEARED]: Date.now() }),
       setVocab: (key, value) => save('vocab', { [key]: value }),
       // `of` is the time of the quiz whose missed questions these were, if this is a redo.
       async addQuiz(items, of) {

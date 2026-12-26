@@ -22,7 +22,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
 - **Vocab:** 179 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 109 words.
-- **Crosswords:** two finals reviews and one for each chapter. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil and a timer. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
+- **Crosswords:** two finals reviews and one for each chapter. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil, a **Restart** button and a timer that stops after 3 minutes without activity. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
 - **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
@@ -31,7 +31,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
-- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row. Students can delete one quiz or clear everything.
+- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row, or with **Clear all weak spots**, which keeps quizzes and scores. Students can also delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
 Without sign-in, progress stays in the browser the student uses. The Students page needs sign-in, so it isn't available yet.

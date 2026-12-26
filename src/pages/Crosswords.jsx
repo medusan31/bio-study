@@ -4,6 +4,8 @@ import { letters, plain } from '../../shared/vocab.js'
 import { crosswords, word } from '../data.js'
 import { local, useStore } from '../store.jsx'
 
+// The timer stops by itself after this long without a key, tap, scroll or mouse move.
+const AWAY = 3 * 60 * 1000
 const SAVED = 'biology-crosswords', SIZE = 36
 const readAll = who => { const s = local.get(SAVED, null); return s?.who === who ? s.puzzles : {} }
 const name = p => p.id.startsWith('finals') ? p.title : `Chapter ${p.id}: ${p.title}`
@@ -51,15 +53,23 @@ function Puzzle({ p }) {
   const [g, setGame] = useState(() => { const s = readAll(who)[p.id], g = { ...cw.start(b), ...s, skip: local.get('biology-skip', true) }; return b.cells[g.at.k] ? g : cw.start(b) })
   const [popup, setPopup] = useState(''), [paused, setPaused] = useState(false), [bank, setBank] = useState(false), [timer, setTimer] = useState(() => local.get('biology-timer', true))
   const board = useRef(), lists = useRef({}), latest = useRef(g), now = cw.entryAt(b, g), cross = b.entries[b.cells[g.at.k][g.at.dir === 'down' ? 'across' : 'down']]
-  const all = b.list.map(c => c.k), sit = () => board.current?.focus({ preventScroll: true })
+  const all = b.list.map(c => c.k), last = useRef({ at: Date.now(), time: g.time }), sit = () => board.current?.focus({ preventScroll: true })
 
   useEffect(() => { local.set(SAVED, { who, puzzles: { ...readAll(who), [p.id]: g } }) }, [g, who, p.id])
   // Wait for the page to take focus first, then move it to the grid.
   useEffect(() => { const t = setTimeout(sit); return () => clearTimeout(t) }, [])
   useEffect(() => {
     if (g.done || paused) return
-    const t = setInterval(() => { if (document.visibilityState === 'visible') act(x => x.done ? x : { ...x, time: x.time + 1 }, true) }, 1000)
-    return () => clearInterval(t)
+    const move = () => { if (Date.now() - last.current.at < AWAY) last.current = { at: Date.now(), time: latest.current.time } }, acts = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll']
+    last.current = { at: Date.now(), time: latest.current.time }
+    for (const e of acts) addEventListener(e, move, { capture: true, passive: true })
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      // Take the time back to the last thing the student did, so being away doesn't count.
+      if (Date.now() - last.current.at >= AWAY) { act(x => ({ ...x, time: last.current.time }), true); return setPaused('away') }
+      act(x => x.done ? x : { ...x, time: x.time + 1 }, true)
+    }, 1000)
+    return () => { clearInterval(t); for (const e of acts) removeEventListener(e, move, { capture: true }) }
   }, [g.done, paused]) // eslint-disable-line
   // Keep the current clue in sight without moving the page.
   useEffect(() => {
@@ -98,6 +108,9 @@ function Puzzle({ p }) {
   const help = (label, fn) => <button onClick={() => { act(fn); sit() }}>{label}</button>
   const go = i => { act(x => cw.openClue(b, x, i)); sit() }
   const typed = new Set(b.entries.map(e => e.keys.map(k => g.fill[k] || '_').join('')))
+  const restart = () => { act(x => ({ ...cw.start(b), instant: x.instant, skip: x.skip })); last.current = { at: Date.now(), time: 0 }; setPopup(''); sit() }
+  // With no letters there is nothing to lose, so it doesn't ask first.
+  const askRestart = () => Object.values(g.fill).some(Boolean) ? setPopup('restart') : restart()
   const pause = on => { setPaused(on); if (!on) sit() }
 
   const clue = <div className="clue noprint"><button aria-label="Previous clue" onClick={() => { act(x => cw.nextClue(b, x, -1)); sit() }}>‹</button>
@@ -111,9 +124,10 @@ function Puzzle({ p }) {
     <div className="tools-x noprint">{timer && <button className="time" disabled={g.done} aria-label={`Pause. Time ${clock(g.time)}`} onClick={() => pause(true)}>{clock(g.time)}{!g.done && <i aria-hidden="true" />}</button>}
       <Menu label="Help"><h3>Check</h3>{help('Square', x => cw.check(b, x, [x.at.k]))}{help('Word', x => cw.check(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.check(b, x, all))}
         <h3>Reveal</h3>{help('Square', x => cw.reveal(b, x, [x.at.k]))}{help('Word', x => cw.reveal(b, x, cw.entryAt(b, x).keys))}{help('Puzzle', x => cw.reveal(b, x, all))}
-        <h3>Clear</h3>{help('Word', x => x.done ? x : cw.clear(x, cw.entryAt(b, x).keys))}<button onClick={() => setPopup('restart')}>Puzzle and timer</button></Menu>
+        <h3>Clear</h3>{help('Word', x => x.done ? x : cw.clear(x, cw.entryAt(b, x).keys))}<button onClick={askRestart}>Puzzle and timer</button></Menu>
       <button aria-pressed={g.pencilOn} className={g.pencilOn ? 'on' : ''} onClick={() => { act(x => ({ ...x, pencilOn: !x.pencilOn })); sit() }}>Pencil</button>
       <Menu label="More"><button onClick={() => setBank(!bank)}>{bank ? 'Hide word bank' : 'Show word bank'}</button><button onClick={() => setTimeout(() => print())}>Print</button><button onClick={() => { setTimer(!timer); local.set('biology-timer', !timer) }}>{timer ? 'Hide timer' : 'Show timer'}</button><button aria-pressed={g.skip} onClick={() => { local.set('biology-skip', !g.skip); act(x => ({ ...x, skip: !x.skip })); sit() }}>Skip filled squares: {g.skip ? 'on' : 'off'}</button></Menu>
+      <button onClick={askRestart}>Restart</button>
       <label className="switch-x"><input type="checkbox" role="switch" checked={g.instant} onChange={e => { const on = e.target.checked; act(x => cw.setInstant(b, x, on)); sit() }} />Instant check</label></div>
     <div className="board" style={{ '--ratio': p.w / p.h, '--rows': p.h, '--cols': p.w }}><div className="play">{!touch && clue}
       <div className={'grid' + (paused ? ' hush' : '')} ref={board} tabIndex="0" role="application" aria-label="Crossword grid" aria-describedby="square" onKeyDown={key}>
@@ -129,6 +143,6 @@ function Puzzle({ p }) {
     {touch && <div className="kb noprint">{clue}{!g.done && ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => <div className="kb-row" key={r}>{[...r].map(c => <button key={c} onClick={() => act(x => cw.type(b, x, c))}>{c}</button>)}{i === 2 && <button className="big" aria-label="Delete" onClick={() => act(x => cw.erase(b, x))}>⌫</button>}</div>)}</div>}
     {popup === 'done' && <Popup title={Object.values(g.marks).includes('shown') ? 'Puzzle finished' : 'You solved it!'} close={() => setPopup('')}><p>{timer ? `Your time was ${clock(g.time)}` : 'Every square is right'}{g.helped ? '.' : ', with no checks or reveals.'}</p><div className="btns"><button className="btn" onClick={() => setPopup('')}>See the puzzle</button><a className="btn alt" href="#crosswords">More crosswords</a></div></Popup>}
     {popup === 'almost' && <Popup title="Almost there" close={() => { setPopup(''); sit() }}><p>The puzzle is full, but at least one square is wrong.</p><div className="btns"><button className="btn" onClick={() => { setPopup(''); sit() }}>Keep trying</button></div></Popup>}
-    {popup === 'restart' && <Popup title="Clear the whole puzzle?" close={() => setPopup('')}><p>This erases every letter and restarts the timer.</p><div className="btns"><button className="btn danger" onClick={() => { act(x => ({ ...cw.start(b), instant: x.instant, skip: x.skip })); setPopup(''); sit() }}>Clear it</button><button className="btn alt" onClick={() => setPopup('')}>Keep it</button></div></Popup>}
-    {paused && <Popup title="Paused" close={() => pause(false)}><p>Your time so far is {clock(g.time)}.</p><div className="btns"><button className="btn" onClick={() => pause(false)}>Continue</button></div></Popup>}</main>
+    {popup === 'restart' && <Popup title="Restart this crossword?" close={() => setPopup('')}><p>This erases every letter and restarts the timer.</p><div className="btns"><button className="btn danger" onClick={restart}>Restart</button><button className="btn alt" onClick={() => setPopup('')}>Keep it</button></div></Popup>}
+    {paused && <Popup title={paused === 'away' ? 'Still there?' : 'Paused'} close={() => pause(false)}><p>{paused === 'away' && 'The timer stopped because nothing happened for a while. '}Your time so far is {clock(g.time)}.</p><div className="btns"><button className="btn" onClick={() => pause(false)}>Continue</button>{paused === 'away' && <button className="btn alt" onClick={() => { setPaused(false); askRestart() }}>Restart</button>}</div></Popup>}</main>
 }

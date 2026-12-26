@@ -94,16 +94,17 @@ export function similar(questions, q, avoid = [], random = Math.random) {
 
 /**
  * How a student is doing on each skill. A skill is a weak spot once a question on it is missed,
- * and stops being one after two right answers in a row.
+ * and stops being one after two right answers in a row. Answers up to `since`, when the student cleared their
+ * weak spots, still count in the score but can't make a weak spot.
  */
-export function skillStats(skills, questions, attempts) {
+export function skillStats(skills, questions, attempts, since = 0) {
   const skillOf = Object.fromEntries(questions.map(q => [q.id, q.skill]))
   const runs = {}
-  for (const t of attempts) if (skillOf[t.id]) (runs[skillOf[t.id]] ||= []).push(!!t.ok)
+  for (const t of attempts) if (skillOf[t.id]) (runs[skillOf[t.id]] ||= []).push(t)
   return skills.map(s => {
-    const r = runs[s.id] || [], right = r.filter(Boolean).length
+    const all = runs[s.id] || [], r = all.filter(t => !since || t.t > since).map(t => !!t.ok)
     const cleared = r.length >= 2 && r.at(-1) && r.at(-2)
-    return { ...s, tries: r.length, right, weak: r.includes(false) && !cleared }
+    return { ...s, tries: all.length, right: all.filter(t => t.ok).length, weak: r.includes(false) && !cleared }
   })
 }
 

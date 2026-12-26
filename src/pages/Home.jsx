@@ -48,8 +48,15 @@ function Clear() {
   return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, skill scores, study guide answers, vocab progress and crosswords.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
 }
 
+function WeakSpots({ weak }) {
+  const { clearWeak } = useStore(), [sure, setSure] = useState(false), one = weak.length === 1
+  return <section className="notice spots" aria-label="Weak spots">{sure ? <><p>Clear {one ? 'your weak spot' : `all ${weak.length} weak spots`}? Your quizzes and scores stay. A skill becomes a weak spot again if you miss a new question on it.</p><div className="btns"><button autoFocus className="btn danger" onClick={clearWeak}>Clear {one ? 'it' : 'them'}</button><button className="btn alt" onClick={() => setSure(false)}>Keep {one ? 'it' : 'them'}</button></div></>
+    : <><p>You have <b>{weak.length} weak spot{one ? '' : 's'}</b>. Get two in a row right to clear one.</p><div className="btns"><a className="btn" href="#quiz-weak">Practice {one ? 'it' : 'them'}</a><button className="btn alt" onClick={() => setSure(true)}>Clear all weak spots</button></div></>}</section>
+}
+
 export function Progress() {
-  const { state, removeQuiz } = useStore(), stats = useWeak()
+  const { state, removeQuiz } = useStore(), stats = useWeak(), weak = stats.filter(x => x.weak)
   return <main className="w"><h1>Your progress</h1>{!state.user && <p className="notice">This is saved only in this browser. {SIGN_IN && <><a href="#account">Sign in</a> to use it on any device.</>}</p>}
+    {weak.length > 0 && <WeakSpots weak={weak} />}
     <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} remove={removeQuiz} none="Your last 60 quizzes will be listed here." />{hasWork(state) && <Clear />}</main>
 }
