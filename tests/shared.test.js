@@ -27,7 +27,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 275)
+  assert.ok(Q.length >= 278)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -238,13 +238,13 @@ const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v =
 test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
   const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
-  assert.deepEqual(limits, { 2: 59, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 164 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
+  assert.deepEqual(limits, { 2: 62, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 166 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
   assert.equal(sum(POOL), 264); assert.ok(Math.abs(POOL.V / 264 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
   let p = planPool(10, POOL, BANK); assert.equal(p.size, 264); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
-  assert.equal(planPool(999, limits, BANK).size, 421); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 421)
+  assert.equal(planPool(999, limits, BANK).size, 426); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 426)
   p = planPool(10, off, BANK); assert.equal(p.size, 0); assert.equal(sum(p.quiz), 0)
   p = planPool(10, { ...off, V: 30 }, BANK); assert.equal(p.size, 30); assert.equal(p.quiz.V, 10)
-  p = planPool(500, { ...off, 3: 10, V: 164 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
+  p = planPool(500, { ...off, 3: 10, V: 166 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
   p = chapterPool('4', BANK); assert.equal(p[4], 44); assert.equal(p.V, 8); assert.equal(sum(p), 52)
   // Every question can still come up, even when only part of a chapter is in the pool.
   const seen = new Set(); for (let i = 0; i < 300; i++) for (const x of pickFromPool(planPool(5, { ...off, 3: 5 }, BANK), BANK)) seen.add(x.id); assert.equal(seen.size, 39)

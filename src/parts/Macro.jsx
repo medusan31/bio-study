@@ -23,7 +23,7 @@ const TYPES = {
     key: 'The block is glycerol. Each zigzag is a fatty acid, a long chain of carbon and hydrogen.', task: ['Build a whole fat, and count the water released.', 3],
     say: n => n === 0 ? 'Glycerol has room for 3 fatty acids.' : n < 3 ? `Glycerol now holds ${n} fatty acid${n > 1 ? 's' : ''}. There is room for ${3 - n} more.` : 'This fat is finished. It isn\'t a polymer, because it can\'t keep growing into a chain of repeating units. The bent fatty acid has a double bond, so it\'s unsaturated.' },
   protein: { name: 'Protein', plural: 'Proteins', unit: 'amino acid', units: 'amino acids', Piece: Acid, bond: 'peptide bond', max: 4,
-    key: 'Each circle is an amino acid. The colors show different kinds, such as glycine (Gly) and serine (Ser).', task: ['Make a chain with exactly 3 peptide bonds.', 3],
+    key: 'Each circle is an amino acid. The colors show different kinds, such as glycine (Gly) and serine (Ser).', task: ['Make a chain with exactly 3 bonds.', 3],
     say: n => n === 0 ? 'One amino acid is a monomer.' : n === 1 ? 'Two amino acids are joined by one peptide bond.' : `${n + 1} amino acids make a short polypeptide, which is a polymer. A real protein often has hundreds, and it folds into a shape.` },
   nucleic: { name: 'Nucleic acid', plural: 'Nucleic acids', unit: 'nucleotide', units: 'nucleotides', Piece: Nucleotide, bond: 'phosphodiester bond', max: 4,
     key: 'Each nucleotide has a phosphate group (P), a sugar (pentagon) and a base (A, T, G or C).', task: ['Release 4 water molecules.', 4],
@@ -51,19 +51,19 @@ export function Builder() {
     <p className="hint">{t.key}</p>
     <div className="btns"><button className="btn" disabled={full} onClick={() => go(1)}>Join {lipid ? 'a' : 'the next'} {t.unit}</button><button className="btn alt" disabled={!n} onClick={() => go(-1)}>Break a bond</button><button className="btn alt" disabled={!n} onClick={() => { setN(0); setLast('') }}>Start over</button></div>
     <div role="status"><p className="finding">{what}</p>
-      <p>{last === 'join' ? `An OH and an H came off and made water, and a new ${t.bond} formed.` : last === 'break' ? `A water molecule went back in, and a ${t.bond} broke.` : `Join two pieces to see a ${t.bond} form.`}</p></div>
+      <p>{last === 'join' ? <><b>Dehydration synthesis:</b> an OH and an H came off and made water, and a new {t.bond} formed.</> : last === 'break' ? <><b>Hydrolysis:</b> a water molecule went back in, and a {t.bond} broke.</> : `Join two pieces, then break them apart. Watch where the water goes.`}</p></div>
     <p className="tally"><span>Bonds: <b>{n}</b></span><span>Water released: <b>{n}</b></span></p>
     <div className={'step' + (done ? ' did' : '')}><b>{done ? 'Done!' : 'Try this'}</b><p>{task}{done && ` It took ${some(goal, 'bond')}, so ${some(goal, 'water molecule')} came out.`}</p>{done && met.length < 4 && <p>{some(4 - met.length, 'type')} left to try.</p>}{met.length === 4 && <p>You built all four types.</p>}</div></div>
 }
 
 const Icon = ({ k }) => <svg viewBox="-36 -36 72 72" className="pic" aria-hidden="true">{k === 'lipid' ? <><rect x="-30" y="-28" width="16" height="56" rx="4" className="pc a" />{[-20, 0, 20].map(y => <path key={y} d={`M-14 ${y}l10 -5l10 5l10 -5l10 5`} className="tail" />)}</> : k === 'nucleic' ? <g transform="translate(-2,-15) scale(.76)"><Nucleotide i={0} /></g> : k === 'carb' ? <polygon points={HEX} className="pc a" /> : <circle r="27" className="pc c" />}</svg>
 const CHART = [['carb', 'Simple sugars (monosaccharides)', 'Starch, glycogen, cellulose', 'Glycosidic', 'Yes'], ['lipid', 'Often glycerol and fatty acids', 'Fats and oils', 'Ester', 'No, not a repeating chain'], ['protein', 'Amino acids', 'Polypeptides, which fold into proteins', 'Peptide', 'Yes'], ['nucleic', 'Nucleotides', 'DNA and RNA', 'Phosphodiester', 'Yes']]
-const HEADS = ['Type', 'Building block', 'What it builds', 'Bond that joins them', 'Is it a polymer?']
+const HEADS = ['Type', 'Building block', 'What it builds', 'Bond name (good to know)', 'Is it a polymer?']
 
 /** One row for each type of macromolecule. */
 export const MacroChart = () => <><div className="scroll"><table className="stack mchart"><thead><tr>{HEADS.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
   <tbody>{CHART.map(([k, ...cells]) => <tr key={k}><td data-l={HEADS[0]}><span className="who"><Icon k={k} /><b>{TYPES[k].plural}</b></span></td>{cells.map((c, i) => <td key={i} data-l={HEADS[i + 1]}>{c}</td>)}</tr>)}</tbody></table></div>
-  <p className="hint">All four are covalent bonds. The peptide bond is the main one to know. The other bond names are extra.</p></>
+  <p className="hint">All four are covalent bonds. Their names are good to know, but no question asks you to name one.</p></>
 
 /** Questions from the quiz bank, one at a time. Answers count toward the student's skills. */
 export function QuickQuestions({ ids }) {

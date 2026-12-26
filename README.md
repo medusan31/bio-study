@@ -6,7 +6,7 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
-| 2 | Chemistry of Life | 64 |
+| 2 | Chemistry of Life | 67 |
 | 3 | The Biosphere | 42 |
 | 4 | Ecosystems | 47 |
 | 5 | Populations | 41 |
@@ -15,18 +15,19 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 275 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
-- **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of the 164 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 264 questions, with a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
+- **Quizzes:** 278 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of the 166 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 264 questions, with a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
 - **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
 - **Study guides:** one for each chapter and one for the microscope, with 120 activities.
-- **Vocab:** 177 terms, with flashcards and a matching game in each guide.
-- **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 107 words.
+- **Vocab:** 179 terms, with flashcards and a matching game in each guide.
+- **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 109 words.
 - **Crosswords:** two finals reviews and one for each chapter. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil and a timer. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
 - **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
 - **Ordering questions:** students put five species in order by trophic level, using how much of a chemical is in each one. The whole order has to be right to count. The review shows which levels were wrong and explains each one.
+- **Biome chart:** questions that ask for a biome have a chart of typical climates, so students don't have to memorize the numbers.
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.

@@ -4,6 +4,7 @@ import { POOL, chapterPool, message, pickFromPool, pickQuiz, planPool, poolLimit
 import { allQuestions, allSkills, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { CalculatorButton } from '../parts/Calculator.jsx'
+import { BiomeButton } from '../parts/Biomes.jsx'
 import { TableButton } from '../parts/Elements.jsx'
 import { Ask, Explained, Similar } from '../parts/Question.jsx'
 
@@ -12,6 +13,7 @@ const readDraft = who => { const d = local.get(DRAFT, null); return d && d.who =
 
 // The periodic table is offered on questions about atoms, elements and bonds.
 const usesTable = id => ['atoms', 'rings', 'bonds'].includes(question[id].skill) || id === 'carbon-1'
+const usesBiomes = id => ['biomes-1', 'biomes-3', 'biomes-4'].includes(id)
 
 export function useWeak() {
   const { state } = useStore()
@@ -91,7 +93,7 @@ function Run({ run, setRun, finish, quit }) {
     {ask === 'end' && <div className="notice" role="alert"><p>{blank} question{blank === 1 ? ' has' : 's have'} no answer. {blank === 1 ? 'It counts' : 'They count'} as wrong in your score.</p><div className="btns"><button className="btn" onClick={() => go(items.findIndex(i => i.a === null))}>Go to the first one</button><button className="btn alt" onClick={() => finish(items)}>Finish anyway</button></div></div>}
     <div className="btns foot">{at > 0 && <button className="btn alt" onClick={() => go(at - 1)}>Previous</button>}
       {instant && !isChecked && item.a !== null ? <button className="btn" onClick={check}>Check answer</button> : last ? <button className="btn" onClick={end}>Finish quiz</button> : <button className={'btn' + (item.a === null ? ' alt' : '')} onClick={() => go(at + 1)}>{item.a === null ? 'Skip' : 'Next'}</button>}
-      <span className="helpers">{usesTable(item.id) && <TableButton key={item.id} about={q.q} />}<CalculatorButton /></span></div></main>
+      <span className="helpers">{usesTable(item.id) && <TableButton key={item.id} about={q.q} />}{usesBiomes(item.id) && <BiomeButton key={item.id} about={<>{q.q}{q.table && ' ' + q.table.slice(1).map(r => r.join(': ')).join('. ') + '.'}</>} />}<CalculatorButton /></span></div></main>
 }
 
 export function Ring({ pct }) {
@@ -109,10 +111,16 @@ const said = i => { const q = question[i.id]; return i.a === null ? 'skipped' : 
 /** One question in the review. It opens to show the answers and explanations. */
 function Row({ row: { item, first, state }, n, used, open, toggle }) {
   const q = question[item.id], [tone, label] = STATES[state]
+  // The row above gets shorter, so bring its heading back into view.
+  const close = e => {
+    const head = e.currentTarget.closest('details').firstElementChild
+    toggle(item.id, false)
+    requestAnimationFrame(() => { head.focus({ preventScroll: true }); head.scrollIntoView({ block: 'nearest' }) })
+  }
   return <details className={'row-q tone-' + tone} open={open} onToggle={e => e.currentTarget.open !== open && toggle(item.id, e.currentTarget.open)}>
     <summary><span className="n">{n}<span className="sr">. </span></span><span className="ask">{q.q}</span><span className="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[tone]} /></svg>{label}</span></summary>
     <div className="inner"><p className="meta">{skill[q.skill].name}</p>{first && <p>First try: {said(first)}</p>}
-      <Explained item={item} ok={item.ok} as={null} /><div className="btns"><Similar q={q} used={used} link={item.ok} />{!item.ok && <a className="btn alt" href={'#' + lessonHash(skill[q.skill].lesson)}>Read this in the study guide</a>}</div></div></details>
+      <Explained item={item} ok={item.ok} as={null} /><div className="btns"><Similar q={q} used={used} link={item.ok} />{!item.ok && <a className="btn alt" href={'#' + lessonHash(skill[q.skill].lesson)}>Read this in the study guide</a>}<button className="btn alt" onClick={close}>Close question</button></div></div></details>
 }
 
 export function Review({ t }) {
@@ -137,7 +145,7 @@ export function Review({ t }) {
     <div className="bar"><h2>Review</h2><div className="bins">{tabs.map(([k, name, has]) => { const n = rows.filter(has).length; return <button key={k} className={show === k ? 'on' : ''} aria-pressed={show === k} disabled={!n} onClick={() => setShow(k)}>{name} ({n})</button> })}</div></div>
     <p className="hint">Choose a question to see your answer and why it's right or wrong.</p>
     <div className="btns tools-row"><button className="btn alt" disabled={ids.every(id => open.includes(id))} onClick={() => setOpen([...new Set([...open, ...ids])])}>Open all</button><button className="btn alt" disabled={!ids.some(id => open.includes(id))} onClick={() => setOpen(open.filter(id => !ids.includes(id)))}>Close all</button>
-      <span className="helpers">{rows.some(r => usesTable(r.item.id)) && <TableButton />}<CalculatorButton /></span></div>
+      <span className="helpers">{rows.some(r => usesTable(r.item.id)) && <TableButton />}{rows.some(r => usesBiomes(r.item.id)) && <BiomeButton />}<CalculatorButton /></span></div>
     <div className="rows-q">{rows.map((r, i) => shown.includes(r) && <Row key={r.item.id} row={r} n={i + 1} used={used} open={open.includes(r.item.id)} toggle={toggle} />)}</div>
   </main>
 }

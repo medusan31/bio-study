@@ -146,9 +146,9 @@ export function PeriodicTable() {
 }
 
 export function Macromolecules() {
-  return <main className="w"><h1>Macromolecules</h1><p className="lead">See what the four large molecules of life are made of. Join the pieces, and a water molecule leaves each time a bond forms.</p>
+  return <main className="w"><h1>Macromolecules</h1><p className="lead">See what the four large molecules of life are made of. Joining pieces releases water (dehydration synthesis). Breaking them apart uses water (hydrolysis).</p>
     <Builder /><section><h2 className="band">The four types at a glance</h2><MacroChart /></section>
-    <QuickQuestions ids={['macro-7', 'macro-9', 'macro-10', 'macro-8', 'macro-11']} />
+    <QuickQuestions ids={['macro-7', 'macro-9', 'macro-10', 'macro-8', 'macro-14']} />
     <p><a className="btn alt" href="#chapter-2-3">Read about it in the study guide</a></p></main>
 }
 

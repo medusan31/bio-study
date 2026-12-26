@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { KINDS, ROMAN, columnValence, elements, findable } from '../../shared/elements.js'
+import { Popup } from './Popup.jsx'
 
 const GROUPS = Array.from({ length: 18 }, (_, i) => i + 1), PERIODS = [1, 2, 3, 4, 5, 6, 7]
 const small = matchMedia('(max-width:760px)')
@@ -79,11 +80,4 @@ export default function Elements() {
 }
 
 /** The reference table on quiz questions. */
-export function TableButton({ about }) {
-  const [open, setOpen] = useState(false), box = useRef(), opener = useRef()
-  useEffect(() => { if (open) box.current?.focus({ preventScroll: true }) }, [open])
-  const close = () => { setOpen(false); opener.current?.focus({ preventScroll: true }) }
-  return <><button ref={opener} className="btn alt table-open" aria-expanded={open} onClick={() => setOpen(!open)}>Periodic table</button>{open && <section className="table-pop" ref={box} tabIndex="-1" role="dialog" aria-label="Periodic table" onKeyDown={e => e.key === 'Escape' && close()}>
-    <div className="bar"><b>Periodic table</b><button className="link" onClick={close}>Close</button></div>
-    {about && <p className="about">{about}</p>}<Table /><p className="hint">Rings = period. Valence electrons = Roman numeral. Counting the middle metals as III is a class shortcut. Exceptions: hydrogen is a nonmetal, and helium has 2 valence electrons.</p></section>}</>
-}
+export const TableButton = ({ about }) => <Popup name="Periodic table" about={about}><Table /><p className="hint">Rings = period. Valence electrons = Roman numeral. Counting the middle metals as III is a class shortcut. Exceptions: hydrogen is a nonmetal, and helium has 2 valence electrons.</p></Popup>
