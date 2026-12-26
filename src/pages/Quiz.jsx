@@ -13,7 +13,7 @@ const readDraft = who => { const d = local.get(DRAFT, null); return d && d.who =
 
 // The periodic table is offered on questions about atoms, elements and bonds.
 const usesTable = id => ['atoms', 'rings', 'bonds'].includes(question[id].skill) || id === 'carbon-1'
-const usesBiomes = id => ['biomes-1', 'biomes-3', 'biomes-4'].includes(id)
+const usesBiomes = id => ['biomes-1', 'biomes-3', 'biomes-4', 'biomes-9', 'biomes-10', 'biomes-11'].includes(id)
 
 export function useWeak() {
   const { state } = useStore(), since = state.guide[WEAK_CLEARED]
@@ -65,7 +65,7 @@ function Setup({ chapter, weakOnly, weak, start, old, resume, attempts }) {
       {open && <div id="pool"><p className="hint">Each slider sets how many questions go into the pool. Moving one doesn't change the others. <span className="key" /> marks the default.</p>
         {chapters.map(c => <PoolSlider key={c.id} usual={POOL[c.id]} max={LIMITS[c.id]} name={`${c.id}. ${c.title}`} value={pool[c.id]} onChange={v => setPool({ ...pool, [c.id]: v })} />)}
         <PoolSlider usual={POOL.V} max={LIMITS.V} name="Vocab, where you type the word" value={pool.V} onChange={v => setPool({ ...pool, V: v })} />
-        <p className="hint">Vocab words come from the chapters in your pool. If every chapter is at 0, they come from all six.</p></div>}
+        <p className="hint">Vocab words come from the chapters in your pool. If every chapter is at 0, they come from all of them.</p></div>}
       {plan.words < pool.V && <p className="hint" role="status">The chapters in your pool have {some(plan.words, 'vocab word')}, so that's how many go in.</p>}</fieldset>}
     {max > 0 && <fieldset><legend>How many questions?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === max ? `All ${p}` : p}</button>)}
       <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={max} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div>

@@ -5,7 +5,7 @@ import { number, search } from '../shared/layout.js'
 import { isFinals } from '../shared/vocab.js'
 
 const read = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'))
-const words = [...read('science.json'), ...read('vocab.json')].filter(w => w.ch !== 'M' && !w.term.includes('/'))
+const words = read('vocab.json').filter(w => w.ch !== 'M' && !w.term.includes('/'))
 const guides = read('guides.json'), WANT = 14
 
 // Repeatable random numbers, so the same words always give the same puzzles.
@@ -18,7 +18,7 @@ function puzzle(id, title, pool, bonus) {
   return { id, title, ...p }
 }
 
-const chapters = guides.filter(g => g.id !== 'M').map(g => {
+const chapters = guides.filter(g => g.id !== 'M' && g.id !== '1').map(g => {
   const own = words.filter(w => w.ch === g.id), finals = own.filter(isFinals)
   return puzzle(g.id, g.title, finals.length > WANT ? finals : own, w => isFinals(w) ? 50 : 0)
 })

@@ -28,7 +28,7 @@ test('every vocab question accepts its answers and rejects its confused terms', 
 })
 test('question bank is complete', () => {
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length)
-  assert.ok(Q.length >= 278)
+  assert.ok(Q.length >= 300)
   for (const k of K) assert.ok(Q.filter(q => q.skill === k.id).length >= 5, k.id)
   for (const q of Q.filter(q => q.type === 'mc')) {
     assert.equal(q.options.length, 4); assert.equal(q.options.filter(o => o.correct).length, 1)
@@ -66,7 +66,7 @@ test('energy practice problems have correct answers', async () => {
   }
 })
 
-const S = JSON.parse(fs.readFileSync(new URL('../src/data/science.json', import.meta.url), 'utf8')), W = [...S, ...V.filter(v => v.ch !== 'M')], T = W.map(w => w.term)
+const W = V.filter(v => v.ch !== 'M'), T = W.map(w => w.term)
 const X = JSON.parse(fs.readFileSync(new URL('../src/data/crosswords.json', import.meta.url), 'utf8'))
 
 test('the calculator gets sums right', () => {
@@ -118,14 +118,14 @@ function sound(p, least) {
 test('crosswords are laid out correctly', () => { assert.equal(X.length, 6); for (const p of X) sound(p, 11) })
 
 test('made crosswords connect, keep a mix of chapters and never use two words for one clue', () => {
-  const usable = W.filter(canCross), finals = usable.filter(isFinals), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
-  const even = Object.fromEntries(['S', '2', '3', '4', '5'].map(ch => [ch, 5])); let last = []
+  const usable = W.filter(canCross), listed = new Set(W.filter(isFinals).map(w => w.ch)), finals = usable.filter(w => isFinals(w) || !listed.has(w.ch)), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
+  const even = Object.fromEntries(['1', '2', '3', '4', '5', '6', '7'].map(ch => [ch, 8])); let last = []
   for (let i = 0; i < 12; i++) {
     const p = make(finals, even, 14, { old: last }); sound(p, 13); last = p.entries.map(e => e.k)
-    const c = counts(p); assert.ok(Object.keys(c).length >= 4 && Math.max(...Object.values(c)) <= 5, JSON.stringify(c)); assert.ok(p.entries.every(e => isFinals(byKey[e.k])))
+    const c = counts(p); assert.ok(Object.keys(c).length === 7 && Math.max(...Object.values(c)) <= 4, JSON.stringify(c))
   }
-  for (const want of [8, 12, 16, 20]) for (let i = 0; i < 4; i++) { const p = make(usable, { 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10, S: 4 }, want); sound(p, want - 2); assert.ok(p.entries.length <= want && p.w <= 17 && p.h <= 23) }
-  for (let i = 0; i < 6; i++) { const p = make(usable, { 2: 0, 3: 0, 4: 30, 5: 0, 6: 0, 7: 0, S: 0 }, 16), t = p.entries.map(e => byKey[e.k]); assert.ok(t.every(w => w.ch === '4')); for (const a of t) for (const b of t) assert.ok(!alsoRight(a).includes(b.term), a.term + b.term) }
+  for (const want of [8, 12, 16, 20]) for (let i = 0; i < 4; i++) { const p = make(usable, { 1: 4, 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10 }, want); sound(p, want - 2); assert.ok(p.entries.length <= want && p.w <= 17 && p.h <= 23) }
+  for (let i = 0; i < 6; i++) { const p = make(usable, { 2: 0, 3: 0, 4: 30, 5: 0, 6: 0, 7: 0 }, 16), t = p.entries.map(e => byKey[e.k]); assert.ok(t.every(w => w.ch === '4')); for (const a of t) for (const b of t) assert.ok(!alsoRight(a).includes(b.term), a.term + b.term) }
   sound(make(usable, { 5: 5 }, 8), 1)
 })
 
@@ -250,21 +250,33 @@ const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v =
 test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
   const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
-  assert.deepEqual(limits, { 2: 62, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 166 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
-  assert.equal(sum(POOL), 264); assert.ok(Math.abs(POOL.V / 264 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
-  let p = planPool(10, POOL, BANK); assert.equal(p.size, 264); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
-  assert.equal(planPool(999, limits, BANK).size, 426); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 426)
+  assert.deepEqual(limits, { 1: 18, 2: 63, 3: 42, 4: 44, 5: 39, 6: 38, 7: 38, V: 178 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
+  assert.equal(sum(POOL), 278); assert.ok(Math.abs(POOL.V / 278 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
+  let p = planPool(10, POOL, BANK); assert.equal(p.size, 278); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
+  assert.equal(planPool(999, limits, BANK).size, 460); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 460)
   p = planPool(10, off, BANK); assert.equal(p.size, 0); assert.equal(sum(p.quiz), 0)
   p = planPool(10, { ...off, V: 30 }, BANK); assert.equal(p.size, 30); assert.equal(p.quiz.V, 10)
-  p = planPool(500, { ...off, 3: 10, V: 166 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
+  p = planPool(500, { ...off, 3: 10, V: 178 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
   p = chapterPool('4', BANK); assert.equal(p[4], 44); assert.equal(p.V, 8); assert.equal(sum(p), 52)
   // Every question can still come up, even when only part of a chapter is in the pool.
-  const seen = new Set(); for (let i = 0; i < 300; i++) for (const x of pickFromPool(planPool(5, { ...off, 3: 5 }, BANK), BANK)) seen.add(x.id); assert.equal(seen.size, 39)
+  const seen = new Set(); for (let i = 0; i < 300; i++) for (const x of pickFromPool(planPool(5, { ...off, 3: 5 }, BANK), BANK)) seen.add(x.id); assert.equal(seen.size, 42)
   for (let i = 0; i < 3000; i++) {
     const pool = Object.fromEntries(Object.keys(POOL).map(k => [k, Math.random() < .3 ? 0 : Math.floor(Math.random() * (limits[k] + 1))])), n = 1 + Math.floor(Math.random() * (i % 2 ? 450 : 15)), p = planPool(n, pool, BANK), say = JSON.stringify({ n, pool, quiz: p.quiz }), total = Math.min(n, p.size)
     assert.equal(sum(p.quiz), total, say)
     for (const k in pool) { const has = k === 'V' ? p.words : pool[k]; assert.ok(p.quiz[k] <= has && (!p.size || Math.abs(p.quiz[k] - total * has / p.size) < 1), say) }
     if (i % 10 === 0) { const quiz = pickFromPool(p, BANK); assert.equal(quiz.length, total); assert.equal(new Set(quiz.map(x => x.id)).size, total) }
+  }
+})
+
+test('the numbers in each biome question fit exactly one graph', () => {
+  const same = { 'Boreal forest': 'Boreal forest (taiga)', 'Tropical grassland': 'Tropical grassland (savanna)' }
+  // [warmest month, coldest month, precipitation in cm by month: lowest and highest, wettest half of the year if it matters]
+  const cases = { 'biomes-1': [5, -27, () => [1, 2]], 'biomes-9': [24, 10, i => i < 2 || i > 10 ? [8, 10] : i > 4 && i < 8 ? [0, 1] : null], 'biomes-10': [16, -20, () => [3, 5]], 'biomes-11': [27, 25, () => [18, 28]] }
+  for (const b of load('biomes')) { assert.equal(b.temp.length, 12); for (const r of b.rain) assert.equal(r.length, 12); assert.ok(b.rain[0].every((x, i) => x <= b.rain[1][i]) && Math.max(...b.rain[1]) <= 40 && Math.min(...b.temp) - b.spread >= -40 && Math.max(...b.temp) + b.spread <= 41, b.name) }
+  for (const [id, [hot, cold, rain]] of Object.entries(cases)) {
+    const near = (x, y, s) => Math.abs(x - y) <= s
+    const fits = load('biomes').filter(b => near(hot, Math.max(...b.temp), b.spread) && near(cold, Math.min(...b.temp), b.spread) && b.temp.every((_, i) => { const r = rain(i); return !r || (r[0] <= b.rain[1][i] && r[1] >= b.rain[0][i]) })).map(b => b.name)
+    const right = Q.find(q => q.id === id).options.find(o => o.correct).text; assert.deepEqual(fits, [same[right] || right], id)
   }
 })
 

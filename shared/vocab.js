@@ -1,7 +1,8 @@
 import { gradeTyped, normalize } from './grade.js'
 import { shuffle } from './quiz.js'
 
-export const keyOf = w => `${w.ch}/${w.term}`
+/** Names a word in saved progress. The scientific method words were saved under S before there was a Chapter 1. */
+export const keyOf = w => `${w.lesson === '1.1' ? 'S' : w.ch}/${w.term}`
 /** The word as a student would write it: "Nucleus (of an atom)" is just "Nucleus". */
 export const plain = w => w.term.replace(/\s*\(.*\)/, '')
 export const letters = w => normalize(plain(w)).toUpperCase()
@@ -14,6 +15,7 @@ const ALSO = {
   'Control variable': ['Controlled variable', 'Constant'], 'Control group': ['Control'], 'Cellular respiration': ['Respiration'], 'Ecological succession': ['Succession'],
   'Density-dependent limiting factor': ['Density-dependent factor', 'Density-dependent'], 'Density-independent limiting factor': ['Density-independent factor', 'Density-independent'],
   'Competitive exclusion principle': ['Competitive exclusion'], 'Biological magnification': ['Biomagnification'], 'Ecological pyramid': ['Energy pyramid'], 'Niche': ['Ecological niche'],
+  'Capillarity': ['Capillary action'], 'Monosaccharide': ['Simple sugar'], 'Dehydration synthesis': ['Condensation reaction', 'Condensation'], 'Biodiversity': ['Biological diversity'],
 }
 export const alsoRight = w => ALSO[w.term] || []
 /** Pairs that class uses for the same thing, by the lowercase answer, so feedback can say that either one counts. */

@@ -9,7 +9,7 @@ import { Ring } from './Quiz.jsx'
 const SAVED = 'biology-vocab-quiz'
 const valid = r => Array.isArray(r.items) && r.items.length > 0 && r.items.every(i => word[i.k] && (!i.options || i.options.every(k => word[k]))) && (!r.from || valid(r.from))
 const read = who => { const r = local.get(SAVED, null); return r && r.who === who && valid(r) ? r : null }
-const FINALS = words.filter(isFinals), CHOICES = [['S', 'Scientific method'], ...chapters.map(c => [c.id, `${c.id}. ${c.title}`])]
+const FINALS = words.filter(isFinals), CHOICES = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
 
 export default function VocabQuiz() {
   const { state, setVocab } = useStore(), who = state.user?.uid || '', [run, setRun] = useState(() => read(who))
@@ -34,7 +34,7 @@ function Setup({ start, known }) {
   const by = missed.reduce((a, w) => ({ ...a, [w.lesson]: [...(a[w.lesson] || []), w] }), {})
   return <main className="w narrow"><h1>Vocab quiz</h1><p className="lead">Type the word for most meanings, and choose the meaning for the rest.</p>
     <fieldset><legend>Words from</legend><div className="bins big">{[['finals', 'Finals list'], ['chapters', 'Chapters I choose'], ['missed', `Words to review (${missed.length})`]].map(([k, t]) => <button key={k} aria-pressed={from === k} className={from === k ? 'on' : ''} disabled={k === 'missed' && !missed.length} onClick={() => setFrom(k)}>{t}</button>)}</div>
-      {from === 'finals' && <p className="hint">The class vocab list, plus a few words from the final study guide. It covers the scientific method and Chapters 2 to 5.</p>}</fieldset>
+      {from === 'finals' && <p className="hint">The class vocab list, plus a few words from the final study guide. It covers Chapters 1 to 5.</p>}</fieldset>
     {from === 'chapters' && <fieldset><legend>Chapters</legend>{CHOICES.map(([id, t]) => <label className="ck" key={id}><input type="checkbox" checked={chs.includes(id)} onChange={e => setChs(e.target.checked ? [...chs, id] : chs.filter(x => x !== id))} /><span>{t}</span></label>)}
       <button className="link" onClick={() => setChs(chs.length === CHOICES.length ? [] : CHOICES.map(c => c[0]))}>{chs.length === CHOICES.length ? 'Clear all' : 'Choose all'}</button></fieldset>}
     {from === 'missed' && <ul className="plain">{Object.entries(by).map(([l, ws]) => <li key={l}><b>{lessonName[l]}:</b> {ws.map(plain).join(', ')}</li>)}</ul>}

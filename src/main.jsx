@@ -24,11 +24,11 @@ const MATH = /^(quiz|review-|sim-pyramid|sim-population|(chapter-\d|microscope)(
 /** Turns the part of the address after # into [page, title, menu item]. */
 function route(h) {
   let m
-  if ((m = /^(?:chapter-([2-7])|(microscope))(?:-([a-z\d-]+))?$/.exec(h))) {
+  if ((m = /^(?:chapter-([1-7])|(microscope))(?:-([a-z\d-]+))?$/.exec(h))) {
     const id = m[1] || 'M', part = PARTS.includes(m[3]) ? m[3] : '', lesson = m[3] && !part ? (m[1] ? `${id}-${m[3]}` : m[3]) : ''
     return [<Guide key={id} id={id} part={part} lesson={lesson} />, m[1] ? 'Chapter ' + id : 'Microscope', 'guides']
   }
-  if ((m = /^quiz(?:-([2-7]|weak|new))?$/.exec(h))) return [<Quiz key={h} chapter={/\d/.test(m[1]) ? m[1] : ''} weakOnly={m[1] === 'weak'} fresh={m[1] === 'new'} />, 'Quiz', 'quiz']
+  if ((m = /^quiz(?:-([1-7]|weak|new))?$/.exec(h))) return [<Quiz key={h} chapter={/\d/.test(m[1]) ? m[1] : ''} weakOnly={m[1] === 'weak'} fresh={m[1] === 'new'} />, 'Quiz', 'quiz']
   if ((m = /^review-(\d+)$/.exec(h))) return [<Review key={h} t={m[1]} />, 'Quiz review', 'quiz']
   if ((m = /^student-(\w+)$/.exec(h))) return [<Student key={h} uid={m[1]} />, 'Student', 'students']
   if ((m = /^crossword-([\w-]+)$/.exec(h))) return [<Crossword key={h} id={m[1]} />, 'Crossword', 'quiz']
@@ -89,7 +89,7 @@ function App() {
     {problem && <div className="problem" role="alert"><div className="w"><p>{problem}</p><button className="link" onClick={dismiss}>Close</button></div></div>}
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
     <div id="main" ref={box} tabIndex="-1">{state ? <CalculatorProvider allowed={MATH.test(hash)}><Guard key={view}>{page}</Guard></CalculatorProvider> : <p className="w">Loading…</p>}</div>
-    <footer><div className="w"><p>Biology practice for Chapters 2 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p></div></footer></>
+    <footer><div className="w"><p>Biology practice for Chapters 1 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p></div></footer></>
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><StoreProvider><App /></StoreProvider></StrictMode>)

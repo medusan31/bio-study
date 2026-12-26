@@ -10,13 +10,25 @@ const T = ({ x, y, a = 'middle', f = 'var(--soft)', children }) => <text x={x} y
 
 export function Climate({ title, temp, rain }) {
   const [ref, W] = useWidth(), H = 290, l = 46, r = 46, t = 26, pw = W - l - r, ph = H - t - 44
-  const X = i => l + pw * (i + .5) / 12, Y = c => t + ph * (40 - c) / 60, P = m => ph * m / 300
-  return <figure ref={ref}><figcaption>{title}</figcaption>{W === 0 && <div style={{ height: H }} />}{W > 0 && <svg width={W} height={H} role="img" aria-label={`Climate diagram. Average temperature by month in °C: ${temp.join(', ')}. Precipitation in mm: ${rain.join(', ')}.`}>
+  const X = i => l + pw * (i + .5) / 12, Y = c => t + ph * (40 - c) / 60, P = cm => ph * cm / 30
+  return <figure ref={ref}><figcaption>{title}</figcaption>{W === 0 && <div style={{ height: H }} />}{W > 0 && <svg width={W} height={H} role="img" aria-label={`Climate diagram. Average temperature by month in °C: ${temp.join(', ')}. Precipitation in cm: ${rain.map(m => m / 10).join(', ')}.`}>
     {[-20, 0, 20, 40].map(c => <g key={c}><path d={`M${l} ${Y(c)}H${W - r}`} stroke="var(--line)" /><T x={l - 7} y={Y(c) + 4} a="end" f="var(--pink)">{c}</T></g>)}
-    {[0, 100, 200, 300].map(m => <T key={m} x={W - r + 7} y={t + ph - P(m) + 4} a="start" f="var(--act)">{m}</T>)}
-    {rain.map((m, i) => <g key={i}><rect x={X(i) - pw / 34} width={pw / 17} y={t + ph - P(m)} height={P(m)} fill="var(--act)" opacity=".75" /><T x={X(i)} y={H - 24}>{'JFMAMJJASOND'[i]}</T></g>)}
+    {[0, 10, 20, 30].map(m => <T key={m} x={W - r + 7} y={t + ph - P(m) + 4} a="start" f="var(--act)">{m}</T>)}
+    {rain.map((m, i) => <g key={i}><rect x={X(i) - pw / 34} width={pw / 17} y={t + ph - P(m / 10)} height={P(m / 10)} fill="var(--act)" opacity=".75" /><T x={X(i)} y={H - 24}>{'JFMAMJJASOND'[i]}</T></g>)}
     <path d={'M' + temp.map((c, i) => X(i) + ' ' + Y(c)).join('L')} fill="none" stroke="var(--pink)" strokeWidth="3.5" />
-    <T x={2} y={14} a="start" f="var(--pink)">Temperature (°C)</T><T x={W - 2} y={14} a="end" f="var(--act)">Precipitation (mm)</T><T x={l + pw / 2} y={H - 4}>Month</T>
+    <T x={2} y={14} a="start" f="var(--pink)">Temperature (°C)</T><T x={W - 2} y={14} a="end" f="var(--act)">Precipitation (cm)</T><T x={l + pw / 2} y={H - 4}>Month</T>
+  </svg>}</figure>
+}
+
+/** A small climate graph for a whole biome. `temp` is usual and places vary by `spread`. `rain` is [drier places, wetter places] in cm. Every biome uses the same scales. */
+export function BiomeGraph({ name, look, temp, spread, rain: [dry, wet] }) {
+  const [ref, W] = useWidth(), H = 206, l = 38, r = 30, t = 24, pw = W - l - r, ph = H - t - 22, b = t + ph
+  const X = i => l + pw * (i + .5) / 12, Y = c => t + ph * (40 - c) / 80, P = cm => ph * cm / 40, edge = d => temp.map((c, i) => X(i) + ' ' + Y(c + d)), range = a => `${Math.min(...a)} to ${Math.max(...a)}`
+  return <figure ref={ref} className="biome"><figcaption>{name}</figcaption><p>{look}</p>{W === 0 && <div style={{ height: H }} />}{W > 0 && <svg width={W} height={H} role="img" aria-label={`Climate graph for ${name}. Usual monthly temperature: ${range(temp)} °C. Monthly precipitation: ${range(dry)} cm in drier places and ${range(wet)} cm in wetter ones.`}>
+    {[-40, -20, 0, 20, 40].map(c => <g key={c}><path d={`M${l} ${Y(c)}H${W - r}`} stroke="var(--line)" /><T x={l - 6} y={Y(c) + 4} a="end" f="var(--pink)">{String(c).replace('-', '−')}</T><T x={W - r + 6} y={Y(c) + 4} a="start" f="var(--act)">{(c + 40) / 2}</T></g>)}
+    {wet.map((m, i) => <g key={i} fill="var(--act)"><rect x={X(i) - pw / 34} width={pw / 17} y={b - P(m)} height={P(m) - P(dry[i])} opacity=".35" /><rect x={X(i) - pw / 34} width={pw / 17} y={b - P(dry[i])} height={P(dry[i])} opacity=".85" /><T x={X(i)} y={H - 6}>{'JFMAMJJASOND'[i]}</T></g>)}
+    <path d={`M${edge(spread).join('L')}L${edge(-spread).reverse().join('L')}Z`} fill="var(--pink)" opacity=".25" /><path d={`M${edge(0).join('L')}`} fill="none" stroke="var(--pink)" strokeWidth="3" strokeLinejoin="round" />
+    <T x={2} y={12} a="start" f="var(--pink)">Temperature (°C)</T><T x={W - 2} y={12} a="end" f="var(--act)">Precipitation (cm)</T>
   </svg>}</figure>
 }
 

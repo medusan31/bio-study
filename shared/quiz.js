@@ -57,8 +57,8 @@ export function share(n, parts) {
 }
 
 // How many questions from each chapter, and how many vocab words (V), go into the pool by default.
-// Chapter 2 gets a little more than the others, and vocab is about 15%.
-export const POOL = { 2: 44, 3: 36, 4: 36, 5: 36, 6: 36, 7: 36, V: 40 }
+// Chapter 1 is a mini chapter, Chapter 2 gets a little more than the others, and vocab is about 15%.
+export const POOL = { 1: 12, 2: 44, 3: 36, 4: 36, 5: 36, 6: 36, 7: 36, V: 42 }
 const CHAPTERS = Object.keys(POOL).filter(k => k !== 'V'), inChapter = (list, c) => list.filter(x => String(x.ch) === c)
 
 /** The most that each part of the pool can hold. */

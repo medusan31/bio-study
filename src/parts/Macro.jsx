@@ -57,8 +57,8 @@ export function Builder() {
 }
 
 const Icon = ({ k }) => <svg viewBox="-36 -36 72 72" className="pic" aria-hidden="true">{k === 'lipid' ? <><rect x="-30" y="-28" width="16" height="56" rx="4" className="pc a" />{[-20, 0, 20].map(y => <path key={y} d={`M-14 ${y}l10 -5l10 5l10 -5l10 5`} className="tail" />)}</> : k === 'nucleic' ? <g transform="translate(-2,-15) scale(.76)"><Nucleotide i={0} /></g> : k === 'carb' ? <polygon points={HEX} className="pc a" /> : <circle r="27" className="pc c" />}</svg>
-const CHART = [['carb', 'Simple sugars (monosaccharides)', 'Starch, glycogen, cellulose', 'Glycosidic', 'Yes'], ['lipid', 'Often glycerol and fatty acids', 'Fats and oils', 'Ester', 'No, not a repeating chain'], ['protein', 'Amino acids', 'Polypeptides, which fold into proteins', 'Peptide', 'Yes'], ['nucleic', 'Nucleotides', 'DNA and RNA', 'Phosphodiester', 'Yes']]
-const HEADS = ['Type', 'Building block', 'What it builds', 'Bond name (good to know)', 'Is it a polymer?']
+const CHART = [['carb', 'C, H, O', 'Simple sugars (monosaccharides)', 'Starch, glycogen, cellulose', 'Glycosidic', 'Yes'], ['lipid', 'C, H, O (some have P)', 'Often glycerol and fatty acids', 'Fats and oils', 'Ester', 'No, not a repeating chain'], ['protein', 'C, H, O, N (often S)', 'Amino acids', 'Polypeptides, which fold into proteins', 'Peptide', 'Yes'], ['nucleic', 'C, H, O, N, P', 'Nucleotides', 'DNA and RNA', 'Phosphodiester', 'Yes']]
+const HEADS = ['Type', 'Elements', 'Building block', 'What it builds', 'Bond name (good to know)', 'Is it a polymer?']
 
 /** One row for each type of macromolecule. */
 export const MacroChart = () => <><div className="scroll"><table className="stack mchart"><thead><tr>{HEADS.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>

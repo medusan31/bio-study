@@ -1,13 +1,14 @@
 # Biology practice
 
-A free biology study website for Chapters 2 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab, solve crosswords and try simulators. It works without an account. Microsoft sign-in is built but turned off. Once it's on, progress follows students to any device and their teacher can see how they're doing.
+A free biology study website for Chapters 1 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab, solve crosswords and try simulators. It works without an account. Microsoft sign-in is built but turned off. Once it's on, progress follows students to any device and their teacher can see how they're doing.
 
 **Open the site:** https://medusan31.github.io/bio-study/
 
 | Chapter | Topic | Quiz questions |
 | --- | --- | --- |
-| 2 | Chemistry of Life | 67 |
-| 3 | The Biosphere | 42 |
+| 1 | Overview of Science and Life (mini chapter) | 18 |
+| 2 | Chemistry of Life | 68 |
+| 3 | The Biosphere | 45 |
 | 4 | Ecosystems | 47 |
 | 5 | Populations | 41 |
 | 6 | Communities and Ecosystem Dynamics | 41 |
@@ -15,19 +16,19 @@ A free biology study website for Chapters 2 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 278 questions covering 38 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
-- **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of the 166 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 264 questions, with a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
+- **Quizzes:** 300 questions covering 41 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of the 178 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 278 questions, with fewer from Chapter 1, a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
 - **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
-- **Study guides:** one for each chapter and one for the microscope, with 120 activities.
-- **Vocab:** 179 terms, with flashcards and a matching game in each guide.
+- **Study guides:** one for each chapter and one for the microscope, with 126 activities.
+- **Vocab:** 191 terms, with flashcards and a matching game in each guide.
 - **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 109 words.
-- **Crosswords:** one for each chapter, plus two that are new every time. **Final study** takes 14 words from the finals list, spread evenly across its chapters. **Custom crossword** has a slider for each chapter, a choice of size and a word bank. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil, a **Restart** button and a timer that stops after 3 minutes without activity. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
+- **Crosswords:** one for each of Chapters 2 to 7, plus two that are new every time. **Final study** takes 14 words spread evenly across Chapters 1 to 7. Chapters 1 to 5 use the finals list, and Chapters 6 and 7 use all of their vocab, because the class list doesn't reach them. **Custom crossword** has a slider for each chapter, a choice of size and a word bank. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil, a **Restart** button and a timer that stops after 3 minutes without activity. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
 - **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
 - **Ordering questions:** students put five species in order by trophic level, using how much of a chemical is in each one. The whole order has to be right to count. The review shows which levels were wrong and explains each one.
-- **Biome chart:** questions that ask for a biome have a chart of typical climates, so students don't have to memorize the numbers.
+- **Biome graphs:** questions that ask for a biome have a climate graph for each of the 10 land biomes, so students match a question's numbers to a graph and don't have to memorize any. The graphs show a range, because real places vary. They're in `src/data/biomes.json`.
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
@@ -131,7 +132,7 @@ A question with `"type": "vocab"` is typed in. It has a list of accepted `answer
 
 ### Change the vocab
 
-Vocab is in `src/data/vocab.json`, and the scientific method words are in `src/data/science.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Together they make the finals list.
+Vocab is in `src/data/vocab.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Together they make the finals list.
 
 Crossword clues update by themselves when you change a meaning. If you add, remove or rename a word, run `npm run crosswords` to lay out the puzzles again.
 

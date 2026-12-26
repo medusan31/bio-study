@@ -19,13 +19,15 @@ const name = p => MADE[p.id] || `Chapter ${p.id}: ${p.title}`
 const hasLetters = g => Object.values(g?.fill || {}).some(Boolean)
 
 const MADE = { finals: 'Final study', custom: 'Custom crossword' }
-const usable = words.filter(canCross), finals = usable.filter(isFinals)
-// Three words from each chapter on the finals list, so no chapter takes over.
+const usable = words.filter(canCross), onList = new Set(words.filter(isFinals).map(w => w.ch))
+// The class finals list stops at Chapter 5, so Chapters 6 and 7 use all of their vocab.
+const finals = usable.filter(w => isFinals(w) || !onList.has(w.ch))
+// The same number of words from each chapter, so no chapter takes over.
 const EVEN = Object.fromEntries([...new Set(finals.map(w => w.ch))].map(ch => [ch, Math.min(...[...new Set(finals.map(w => w.ch))].map(c => finals.filter(w => w.ch === c).length))]))
 const makeFinals = who => saveMade(who, { id: 'finals', ...make(finals, EVEN, 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) })
 
-// The custom crossword's word pool. S is the scientific method.
-const POOL = { 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10, S: 4 }, PARTS = [...chapters.map(c => [c.id, `${c.id}. ${c.title}`]), ['S', 'Scientific method']]
+// The custom crossword's word pool.
+const POOL = { 1: 4, 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10 }, PARTS = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
 const LIMITS = Object.fromEntries(PARTS.map(([id]) => [id, usable.filter(w => w.ch === id).length])), COUNTS = [8, 12, 16, 20], LEAST = 5
 const readSetup = () => { const s = local.get('biology-crossword-pool', null); return s && PARTS.every(([k]) => Number.isInteger(s.pool?.[k]) && s.pool[k] >= 0 && s.pool[k] <= LIMITS[k]) && COUNTS.includes(s.want) ? s : { pool: POOL, want: 12, bank: false } }
 const makeCustom = (who, { pool, want, bank }) => saveMade(who, { id: 'custom', want, bank, ...make(usable, pool, want, { old: readMade(who, 'custom')?.entries.map(e => e.k) }) })
@@ -35,7 +37,7 @@ const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 export default function Crosswords() {
   const { state } = useStore(), saved = readAll(state.user?.uid || '')
   return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here or print them. Leave out spaces and hyphens.</p>
-    <div className="rows">{[['finals', '14 words from the finals list, new each time'], ['custom', 'Choose the chapters and the size']].map(([id, text]) => <a key={id} href={'#crossword-' + (id === 'custom' ? 'setup' : id)}><h2>{MADE[id]}</h2><p>{text}{saved[id]?.done ? '. Finished' : hasLetters(saved[id]) ? '. Started' : ''}</p></a>)}
+    <div className="rows">{[['finals', '14 words from Chapters 1 to 7, new each time'], ['custom', 'Choose the chapters and the size']].map(([id, text]) => <a key={id} href={'#crossword-' + (id === 'custom' ? 'setup' : id)}><h2>{MADE[id]}</h2><p>{text}{saved[id]?.done ? '. Finished' : hasLetters(saved[id]) ? '. Started' : ''}</p></a>)}
       {crosswords.map(p => { const s = saved[p.id], started = hasLetters(s)
       return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
 }

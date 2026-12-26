@@ -5,6 +5,7 @@ import { CalculatorButton } from '../parts/Calculator.jsx'
 import Activity, { MatchRound } from '../parts/Activity.jsx'
 import { Climate, Lines } from '../parts/Chart.jsx'
 import { Rich, Table } from '../parts/Text.jsx'
+import { BiomeButton } from '../parts/Biomes.jsx'
 import Elements from '../parts/Elements.jsx'
 import { Builder, MacroChart } from '../parts/Macro.jsx'
 import scope from '../parts/scope.js'
@@ -22,6 +23,7 @@ function Block({ b }) {
     case 'table': return <Table rows={b.rows} />
     case 'climate': return <Climate {...b} />
     case 'line': return <Lines {...b} />
+    case 'biomes': return <div className="btns"><BiomeButton /></div>
     case 'elements': return <Elements />
     case 'macro': return <><MacroChart /><h4>Build one yourself</h4><Builder /><p><a className="btn alt" href="#sim-macromolecules">Answer quick questions on this</a></p></>
     case 'scope': return <figure className="scope" dangerouslySetInnerHTML={{ __html: scope }} />
