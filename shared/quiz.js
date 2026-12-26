@@ -53,27 +53,32 @@ export function share(n, parts) {
   }
 }
 
-// The default mix: Chapter 2 gets a little more than the others, and vocab is 15% of the quiz.
-export const MIX = { 2: 66, 3: 54, 4: 54, 5: 54, 6: 54, 7: 54, V: 15 }
+// How many questions from each chapter, and how many vocab words (V), go into the pool by default.
+// Chapter 2 gets a little more than the others, and vocab is about 15%.
+export const POOL = { 2: 44, 3: 36, 4: 36, 5: 36, 6: 36, 7: 36, V: 40 }
+const CHAPTERS = Object.keys(POOL).filter(k => k !== 'V'), inChapter = (list, c) => list.filter(x => String(x.ch) === c)
+
+/** The most that each part of the pool can hold. */
+export const poolLimits = ({ questions, words }) => ({ ...Object.fromEntries(CHAPTERS.map(c => [c, inChapter(questions, c).length])), V: words.length })
+
+/** Only one chapter, with all of its questions and about 15% vocab. */
+export const chapterPool = (c, bank) => { const n = poolLimits(bank)[c]; return { ...Object.fromEntries(Object.keys(POOL).map(k => [k, 0])), [c]: n, V: Math.round(n * 15 / 85) } }
 
 /**
- * Work out how many questions of each kind a quiz gets. `mix` has a 0 to 100 setting for each chapter and
- * for vocab (V), which is its percent of the quiz. Vocab comes from the same chapters, or from all of them when every chapter is at 0.
- * `ties` is the order in which chapters win a leftover question.
+ * Work out a quiz of n questions from a pool. Each part of the quiz is in proportion to its part of the pool, so a short quiz stays balanced.
+ * Vocab comes from the chapters that are in the pool, or from all of them when none are. `words` is how many of them there were to use.
  */
-export function planMix(n, mix, { questions, words }, ties = Object.keys(MIX).filter(k => k !== 'V')) {
-  const count = (list, c) => list.filter(x => String(x.ch) === c).length, none = ties.every(c => !mix[c]), weight = c => none ? 1 : mix[c]
-  const qs = ties.map(c => ({ weight: mix[c], max: count(questions, c) })), vs = ties.map(c => ({ weight: weight(c), max: count(words, c) }))
-  const room = list => list.reduce((a, p) => a + (p.weight > 0 ? p.max : 0), 0), max = (mix.V < 100 ? room(qs) : 0) + (mix.V ? room(vs) : 0)
-  const [nv, nq] = share(n, [{ weight: mix.V, max: room(vs) }, { weight: none ? 0 : 100 - mix.V, max: room(qs) }])
-  const a = share(nq, qs), b = share(nv, vs), total = nq + nv
-  return { total, max, vocab: nv, chapters: Object.fromEntries(ties.map((c, i) => [c, a[i]])), words: Object.fromEntries(ties.map((c, i) => [c, b[i]])),
-    short: (nv === room(vs) && total * mix.V / 100 > nv + 1) || (nq === room(qs) && nq > 0 && total * (100 - mix.V) / 100 > nq + 1) || qs.some((p, i) => p.weight > 0 && a[i] === p.max && nq * p.weight / qs.reduce((x, y) => x + y.weight, 0) > a[i] + 1) }
+export function planPool(n, pool, bank, ties = CHAPTERS) {
+  const none = CHAPTERS.every(c => !pool[c]), from = bank.words.filter(w => none || pool[w.ch]), words = Math.min(pool.V, from.length)
+  const parts = ['V', ...ties], size = p => p === 'V' ? words : pool[p], counts = share(n, parts.map(p => ({ weight: size(p), max: size(p) })))
+  return { size: parts.reduce((a, p) => a + size(p), 0), words, quiz: Object.fromEntries(parts.map((p, i) => [p, counts[i]])), from }
 }
 
-export function pickMix(plan, { questions, words }, attempts = [], random = Math.random) {
-  const from = (list, counts) => Object.entries(counts).flatMap(([c, n]) => pickQuiz(list.filter(x => String(x.ch) === c), n, attempts, random))
-  return shuffle([...from(questions, plan.chapters), ...from(words, plan.words)], random)
+/** Pick the quiz. Every question in the bank can come up, because the ones in the pool are chosen again each time. */
+export function pickFromPool({ quiz, from }, { questions }, attempts = [], random = Math.random) {
+  const { V, ...chapters } = quiz, weight = c => inChapter(from, c).length, spread = share(V, CHAPTERS.map(c => ({ weight: weight(c), max: weight(c) })))
+  const get = (list, n) => pickQuiz(list, n, attempts, random)
+  return shuffle([...Object.entries(chapters).flatMap(([c, n]) => get(inChapter(questions, c), n)), ...CHAPTERS.flatMap((c, i) => get(inChapter(from, c), spread[i]))], random)
 }
 
 /** A different question on the same skill, avoiding ones in `avoid` for as long as there are others left. */

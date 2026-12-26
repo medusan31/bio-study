@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gradeShort, gradeTyped, grade, normalize, readNumber } from '../shared/grade.js'
-import { MIX, makeItem, pickMix, pickQuiz, planMix, newest, retryItem, share, similar, skillStats, standing, withRedos } from '../shared/quiz.js'
+import { POOL, chapterPool, makeItem, newest, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, share, similar, skillStats, standing, withRedos } from '../shared/quiz.js'
 const load = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'))
 const Q = load('questions'), K = load('skills'), V = load('vocab'), G = load('guides'), terms = V.map(v => v.term)
 const by = w => Q.find(q => q.answers?.includes(w))
@@ -234,21 +234,24 @@ test('typing any of the choices is graded like choosing it', () => {
 })
 
 const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => v.ch !== 'M').map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
-test('quiz mixes always add up', () => {
+test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
-  let plan = planMix(10, MIX, BANK); assert.equal(plan.total, 10); assert.equal(plan.vocab, 2); assert.equal(plan.short, false); assert.ok(Object.values(plan.chapters).every(n => n >= 1))
-  plan = planMix(1000, MIX, BANK); assert.equal(plan.total, 416); assert.equal(plan.vocab, 164); assert.equal(plan.max, 416)
-  const off = Object.fromEntries(Object.keys(MIX).map(k => [k, 0]))
-  assert.equal(planMix(10, off, BANK).total, 0); assert.equal(planMix(10, off, BANK).max, 0)
-  assert.equal(planMix(10, { ...off, V: 5 }, BANK).vocab, 10); assert.equal(planMix(300, { ...off, V: 5 }, BANK).total, 164)
-  plan = planMix(20, { ...MIX, V: 100 }, BANK); assert.equal(plan.vocab, 20)
-  plan = planMix(60, { ...off, 3: 54 }, BANK); assert.equal(plan.total, 39); assert.equal(plan.chapters[3], 39); assert.equal(plan.vocab, 0)
+  const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
+  assert.deepEqual(limits, { 2: 54, 3: 39, 4: 44, 5: 39, 6: 38, 7: 38, V: 164 }); for (const k in POOL) assert.ok(POOL[k] <= limits[k])
+  assert.equal(sum(POOL), 264); assert.ok(Math.abs(POOL.V / 264 - .15) < .005); assert.ok(Math.abs(POOL[2] / POOL[3] - 66 / 54) < .01)
+  let p = planPool(10, POOL, BANK); assert.equal(p.size, 264); assert.equal(p.quiz.V, 2); assert.ok(Object.values(p.quiz).every(n => n >= 1))
+  assert.equal(planPool(999, limits, BANK).size, 416); assert.equal(pickFromPool(planPool(999, limits, BANK), BANK).length, 416)
+  p = planPool(10, off, BANK); assert.equal(p.size, 0); assert.equal(sum(p.quiz), 0)
+  p = planPool(10, { ...off, V: 30 }, BANK); assert.equal(p.size, 30); assert.equal(p.quiz.V, 10)
+  p = planPool(500, { ...off, 3: 10, V: 164 }, BANK); assert.equal(p.words, BANK.words.filter(w => w.ch === 3).length); assert.ok(pickFromPool(p, BANK).every(i => i.id.startsWith('word:3/') || BANK.questions.find(q => q.id === i.id)?.ch === 3))
+  p = chapterPool('4', BANK); assert.equal(p[4], 44); assert.equal(p.V, 8); assert.equal(sum(p), 52)
+  // Every question can still come up, even when only part of a chapter is in the pool.
+  const seen = new Set(); for (let i = 0; i < 300; i++) for (const x of pickFromPool(planPool(5, { ...off, 3: 5 }, BANK), BANK)) seen.add(x.id); assert.equal(seen.size, 39)
   for (let i = 0; i < 3000; i++) {
-    const mix = Object.fromEntries(Object.keys(MIX).map(k => [k, Math.random() < .3 ? 0 : Math.floor(Math.random() * 101)])), n = 1 + Math.floor(Math.random() * (i % 2 ? 450 : 15)), p = planMix(n, mix, BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), say = JSON.stringify({ n, mix, p })
-    assert.equal(p.total, Math.min(n, p.max), say); assert.equal(sum(p.chapters) + sum(p.words), p.total, say); assert.equal(sum(p.words), p.vocab, say)
-    for (const c of '234567') { assert.ok(p.chapters[c] >= 0 && p.chapters[c] <= BANK.questions.filter(q => q.ch === +c).length, say); if (!mix[c]) assert.equal(p.chapters[c], 0, say) }
-    if (!mix.V) assert.equal(p.vocab, 0, say)
-    if (i % 10 === 0) { const quiz = pickMix(p, BANK); assert.equal(quiz.length, p.total); assert.equal(new Set(quiz.map(x => x.id)).size, p.total) }
+    const pool = Object.fromEntries(Object.keys(POOL).map(k => [k, Math.random() < .3 ? 0 : Math.floor(Math.random() * (limits[k] + 1))])), n = 1 + Math.floor(Math.random() * (i % 2 ? 450 : 15)), p = planPool(n, pool, BANK), say = JSON.stringify({ n, pool, quiz: p.quiz }), total = Math.min(n, p.size)
+    assert.equal(sum(p.quiz), total, say)
+    for (const k in pool) { const has = k === 'V' ? p.words : pool[k]; assert.ok(p.quiz[k] <= has && (!p.size || Math.abs(p.quiz[k] - total * has / p.size) < 1), say) }
+    if (i % 10 === 0) { const quiz = pickFromPool(p, BANK); assert.equal(quiz.length, total); assert.equal(new Set(quiz.map(x => x.id)).size, total) }
   }
 })
 

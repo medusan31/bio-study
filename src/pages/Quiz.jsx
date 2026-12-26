@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../../shared/grade.js'
-import { MIX, message, pickMix, pickQuiz, planMix, retryItem, shuffle, skillStats, standing, withRedos } from '../../shared/quiz.js'
+import { POOL, chapterPool, message, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, shuffle, skillStats, standing, withRedos } from '../../shared/quiz.js'
 import { allQuestions, allSkills, chapters, lessonHash, mainQuestions, question, skill, terms, wordQuestions } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { CalculatorButton } from '../parts/Calculator.jsx'
@@ -27,15 +27,15 @@ export default function Quiz({ chapter, weakOnly, fresh }) {
   return <Setup key={(chapter || '') + weakOnly} chapter={chapter} weakOnly={weakOnly && weak.length > 0} weak={weak} attempts={state.attempts} old={old.current} resume={() => setRun(old.current)} start={(pick, instant) => setRun({ items: pick(state.attempts), at: 0, instant, checked: [] })} />
 }
 
-const BANK = { questions: mainQuestions, words: wordQuestions }, KEYS = Object.keys(MIX)
-const readMix = () => { const m = local.get('biology-mix', null); return m && KEYS.every(k => Number.isInteger(m[k]) && m[k] >= 0 && m[k] <= 100) ? m : MIX }
+const BANK = { questions: mainQuestions, words: wordQuestions }, LIMITS = poolLimits(BANK), KEYS = Object.keys(POOL)
+const readPool = () => { const p = local.get('biology-pool', null); return p && KEYS.every(k => Number.isInteger(p[k]) && p[k] >= 0 && p[k] <= LIMITS[k]) ? p : POOL }
 const some = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-/** A slider with a line at its default. It catches on the default when dragged close to it. */
-function MixSlider({ name, value, usual, count, onChange }) {
-  const move = v => onChange(Math.abs(v - usual) <= 2 && Math.abs(v - value) > 1 ? usual : v)
-  return <label className={'mix' + (value ? '' : ' off')}><span><span>{name}</span><b>{value ? some(count, 'question') : 'Off'}</b></span>
-    <span className="rail" style={{ '--usual': usual / 100 }}><input type="range" min="0" max="100" value={value} aria-valuetext={value ? `${value}, ${some(count, 'question')}` : 'Off'} onChange={e => move(+e.target.value)} /></span></label>
+/** A slider for how many questions go into the pool, with a line at its default. It catches on the default when dragged close to it. */
+function PoolSlider({ name, id, value, onChange }) {
+  const usual = POOL[id], max = LIMITS[id], move = v => onChange(Math.abs(v - usual) <= 1 && Math.abs(v - value) > 1 ? usual : v)
+  return <label className={'mix' + (value ? '' : ' off')}><span><span>{name}</span><b>{value} of {max}</b></span>
+    <span className="rail" style={{ '--usual': usual / max }}><input type="range" min="0" max={max} value={value} aria-valuetext={`${value} of ${max}`} onChange={e => move(+e.target.value)} /></span></label>
 }
 
 // A lesson can have 25 words, so a weak spot in vocab brings up to 5 of them, missed ones first.
@@ -46,29 +46,30 @@ function weakQuestions(ids, attempts) {
 
 function Setup({ chapter, weakOnly, weak, start, old, resume, attempts }) {
   const [from, setFrom] = useState(weakOnly ? 'weak' : 'mix'), [want, setWant] = useState('10'), [instant, setInstant] = useState(() => local.get('biology-instant', false))
-  const [mix, setMixOnly] = useState(() => chapter ? { ...Object.fromEntries(KEYS.map(k => [k, 0])), [chapter]: MIX[chapter], V: MIX.V } : readMix()), [open, setOpen] = useState(false), [ties] = useState(() => shuffle(chapters.map(c => c.id)))
-  // A quiz opened for one chapter starts with only that chapter, which shouldn't replace the student's usual mix.
-  const setMix = m => { setMixOnly(m); if (!chapter) local.set('biology-mix', m) }
+  const [pool, setPoolOnly] = useState(() => chapter ? chapterPool(chapter, BANK) : readPool()), [open, setOpen] = useState(false), [ties] = useState(() => shuffle(chapters.map(c => c.id)))
+  // A quiz opened for one chapter starts with only that chapter, which shouldn't replace the student's usual pool.
+  const setPool = p => { setPoolOnly(p); if (!chapter) local.set('biology-pool', p) }
   const ids = weak.map(w => w.id), weakPool = useMemo(() => weakQuestions(ids, attempts), [weak, attempts]), isWeak = from === 'weak', asked = Math.max(1, Math.round(+want) || 1)
-  const plan = planMix(asked, mix, BANK, ties), max = isWeak ? weakPool.length : plan.max, n = Math.min(max, asked), presets = [...new Set([5, 10, 20, 40, max])].filter(x => x <= max && x > 0)
-  const usual = KEYS.every(k => mix[k] === MIX[k])
+  const plan = planPool(asked, pool, BANK, ties), max = isWeak ? weakPool.length : plan.size, n = Math.min(max, asked), presets = [...new Set([5, 10, 20, 40, max])].filter(x => x <= max && x > 0)
+  const same = p => KEYS.every(k => pool[k] === p[k]), usual = same(POOL)
   return <main className="w narrow"><h1>Set up a quiz</h1>
     {old && <p className="notice">You have an unfinished quiz. <button className="link" onClick={resume}>Continue it</button></p>}
     <fieldset><legend>Questions from</legend><div className="bins big"><button aria-pressed={!isWeak} className={isWeak ? '' : 'on'} onClick={() => setFrom('mix')}>A mix of chapters</button><button aria-pressed={isWeak} className={isWeak ? 'on' : ''} disabled={!weak.length} onClick={() => setFrom('weak')}>My weak spots ({weak.length})</button></div>
       {!weak.length && <p className="hint">Weak spots appear here after you miss a question.</p>}</fieldset>
     {isWeak && <ul className="plain">{weak.map(w => <li key={w.id}>{w.name}</li>)}</ul>}
+    {!isWeak && <fieldset><legend>Question pool: {plan.size}</legend>
+      <ul className="inside">{chapters.filter(c => pool[c.id]).map(c => <li key={c.id}>Chapter {c.id}: <b>{pool[c.id]}</b></li>)}{plan.words > 0 && <li>Vocab: <b>{plan.words}</b></li>}{!plan.size && <li>Empty. Every slider is at 0.</li>}</ul>
+      <div className="btns"><button className="btn alt" aria-expanded={open} aria-controls="pool" onClick={() => setOpen(!open)}>{open ? 'Hide sliders' : 'Customize pool'}</button>{(open || !usual) && <button className="btn alt" disabled={usual} onClick={() => setPool(POOL)}>Reset to defaults</button>}{open && <button className="btn alt" disabled={same(LIMITS)} onClick={() => setPool(LIMITS)}>Add everything</button>}</div>
+      {open && <div id="pool"><p className="hint">Each slider sets how many questions go into the pool. Moving one doesn't change the others. <span className="key" /> marks the default.</p>
+        {chapters.map(c => <PoolSlider key={c.id} id={c.id} name={`${c.id}. ${c.title}`} value={pool[c.id]} onChange={v => setPool({ ...pool, [c.id]: v })} />)}
+        <PoolSlider id="V" name="Vocab, where you type the word" value={pool.V} onChange={v => setPool({ ...pool, V: v })} />
+        <p className="hint">Vocab words come from the chapters in your pool. If every chapter is at 0, they come from all six.</p></div>}
+      {plan.words < pool.V && <p className="hint" role="status">The chapters in your pool have {some(plan.words, 'vocab word')}, so that's how many go in.</p>}</fieldset>}
     {max > 0 && <fieldset><legend>How many questions?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === max ? `All ${p}` : p}</button>)}
-      <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={max} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>}
-    {!isWeak && <fieldset><legend>What's in it</legend>
-      <ul className="inside">{chapters.filter(c => plan.chapters[c.id]).map(c => <li key={c.id}>Chapter {c.id}: <b>{plan.chapters[c.id]}</b></li>)}{plan.vocab > 0 && <li>Vocab: <b>{plan.vocab}</b></li>}{!plan.total && <li>Nothing yet. Every slider is at 0.</li>}</ul>
-      <div className="btns"><button className="btn alt" aria-expanded={open} aria-controls="mix" onClick={() => setOpen(!open)}>{open ? 'Hide sliders' : 'Customize mix'}</button>{(open || !usual) && <button className="btn alt" disabled={usual} onClick={() => setMix(MIX)}>Reset to defaults</button>}</div>
-      {open && <div id="mix"><p className="hint">Slide right for more and left for less. 0 turns it off. <span className="key" /> marks the default.</p>
-        {chapters.map(c => <MixSlider key={c.id} name={`${c.id}. ${c.title}`} value={mix[c.id]} usual={MIX[c.id]} count={plan.chapters[c.id]} onChange={v => setMix({ ...mix, [c.id]: v })} />)}
-        <MixSlider name="Vocab, where you type the word" value={mix.V} usual={MIX.V} count={plan.vocab} onChange={v => setMix({ ...mix, V: v })} />
-        <p className="hint">Vocab words come from the chapters that are on. If every chapter is off, they come from all six.</p></div>}
-      {plan.short && <p className="hint" role="status">Part of this mix ran out of questions, so the rest come from the other parts.</p>}</fieldset>}
+      <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={max} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div>
+      {!isWeak && <p className="hint">Your quiz pulls these from the pool at random, and each part keeps its share.</p>}</fieldset>}
     <label className="ck"><input type="checkbox" checked={instant} onChange={e => { setInstant(e.target.checked); local.set('biology-instant', e.target.checked) }} /><span>Show the answer and explanations after each question</span></label>
-    <button className="btn go" disabled={!n} onClick={() => start(seen => isWeak ? pickQuiz(weakPool, n, seen) : pickMix(plan, BANK, seen), instant)}>{n ? `Start ${some(n, 'question')}` : 'Turn on at least one slider'}</button></main>
+    <button className="btn go" disabled={!n} onClick={() => start(seen => isWeak ? pickQuiz(weakPool, n, seen) : pickFromPool(plan, BANK, seen), instant)}>{n ? `Start ${some(n, 'question')}` : 'Add something to the pool'}</button></main>
 }
 
 function Run({ run, setRun, finish, quit }) {
