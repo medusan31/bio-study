@@ -62,7 +62,7 @@ function Setup({ chapter, weakOnly, weak, start, old, resume, attempts }) {
     {!isWeak && <fieldset><legend>Question pool: {plan.size}</legend>
       <ul className="inside">{chapters.filter(c => pool[c.id]).map(c => <li key={c.id}>Chapter {c.id}: <b>{pool[c.id]}</b></li>)}{plan.words > 0 && <li>Vocab: <b>{plan.words}</b></li>}{!plan.size && <li>Empty. Every slider is at 0.</li>}</ul>
       <div className="btns"><button className="btn alt" aria-expanded={open} aria-controls="pool" onClick={() => setOpen(!open)}>{open ? 'Hide sliders' : 'Customize pool'}</button>{(open || !usual) && <button className="btn alt" disabled={usual} onClick={() => setPool(POOL)}>Reset to defaults</button>}{open && <button className="btn alt" disabled={same(LIMITS)} onClick={() => setPool(LIMITS)}>Add everything</button>}</div>
-      {open && <div id="pool"><p className="hint">Each slider sets how many questions go into the pool. Moving one doesn't change the others. <span className="key" /> marks the default.</p>
+      {open && <div id="pool"><p className="hint">Each slider sets how many questions go into the pool. Moving one doesn't change the others. <span className="usual-mark" /> marks the default.</p>
         {chapters.map(c => <PoolSlider key={c.id} usual={POOL[c.id]} max={LIMITS[c.id]} name={`${c.id}. ${c.title}`} value={pool[c.id]} onChange={v => setPool({ ...pool, [c.id]: v })} />)}
         <PoolSlider usual={POOL.V} max={LIMITS.V} name="Vocab, where you type the word" value={pool.V} onChange={v => setPool({ ...pool, V: v })} />
         <p className="hint">Vocab words come from the chapters in your pool. If every chapter is at 0, they come from all of them.</p></div>}

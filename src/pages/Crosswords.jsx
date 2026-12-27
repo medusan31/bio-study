@@ -63,7 +63,7 @@ function Setup({ who, ready }) {
   const go = () => { const p = makeCustom(who, setup); if (!p) return setShort(true); ready(p) }
   return <main className="w narrow"><h1>Custom crossword</h1><p className="lead">Choose which chapters the words come from. Each puzzle is new.</p>
     {readMade(who, 'custom') && hasLetters(old) && !old.done && <div className="notice"><p>You have a custom crossword in progress. Making a new one replaces it.</p><a className="btn" href="#crossword-custom">Continue it</a></div>}
-    <fieldset><legend>Word pool: {total}</legend><p className="hint">Each slider sets how many random words from that chapter go into the pool. <span className="key" /> marks the default.</p>
+    <fieldset><legend>Word pool: {total}</legend><p className="hint">Each slider sets how many random words from that chapter go into the pool. <span className="usual-mark" /> marks the default.</p>
       {PARTS.map(([k, t]) => <PoolSlider key={k} name={t} usual={POOL[k]} max={LIMITS[k]} value={pool[k]} onChange={v => set({ pool: { ...pool, [k]: v } })} />)}
       <div className="btns"><button className="btn alt" disabled={same(POOL)} onClick={() => set({ pool: POOL })}>Reset to defaults</button><button className="btn alt" disabled={same(LIMITS)} onClick={() => set({ pool: LIMITS })}>Add everything</button></div></fieldset>
     <fieldset><legend>How many words in the puzzle?</legend><div className="bins big">{COUNTS.map(n => <button key={n} aria-pressed={want === n} className={want === n ? 'on' : ''} onClick={() => set({ want: n })}>{n}</button>)}</div><p className="hint">The puzzle takes words from the pool, and each chapter keeps its share. {total < want ? `Your pool has ${total}, so the puzzle can't have more than that.` : 'Now and then a word won\'t fit, so you may get one or two fewer.'}</p></fieldset>
@@ -79,15 +79,16 @@ function useTouch() {
 }
 
 function Menu({ label, children }) {
-  const [open, setOpen] = useState(false), box = useRef(), button = useRef()
+  const [open, setOpen] = useState(false), box = useRef(), button = useRef(), list = useRef()
   useEffect(() => {
     if (!open) return
+    list.current.style.maxHeight = Math.max(150, innerHeight - list.current.getBoundingClientRect().top - 8) + 'px'
     const away = e => !box.current.contains(e.target) && setOpen(false)
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
   return <div className="menu" ref={box} onKeyDown={e => { if (e.key === 'Escape' && open) { setOpen(false); button.current.focus() } }}><button ref={button} aria-expanded={open} onClick={() => setOpen(!open)}>{label} <span aria-hidden="true">▾</span></button>
-    {open && <div className="drop" onClick={e => e.target.closest('button') && setOpen(false)}>{children}</div>}</div>
+    {open && <div className="drop" ref={list} onClick={e => e.target.closest('button') && setOpen(false)}>{children}</div>}</div>
 }
 
 function Popup({ title, children, close }) {
