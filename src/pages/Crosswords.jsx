@@ -22,7 +22,7 @@ const saveMade = (who, p) => {
 const name = p => MADE[p.id] || `Chapter ${p.id}: ${p.title}`
 const hasLetters = g => Object.values(g?.fill || {}).some(Boolean)
 
-const MADE = { finals: 'Final study', custom: 'Custom crossword' }
+const MADE = { finals: 'Finals study', custom: 'Custom crossword' }
 const usable = words.filter(canCross), onList = new Set(words.filter(isFinals).map(w => w.ch))
 // The class finals list stops at Chapter 5, so Chapters 6 and 7 use all of their vocab.
 const finals = usable.filter(w => isFinals(w) || !onList.has(w.ch))
