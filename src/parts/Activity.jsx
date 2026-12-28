@@ -87,7 +87,7 @@ function Order({ a, s, set }) {
     addEventListener('pointermove', go); addEventListener('pointerup', end); addEventListener('pointercancel', stop.current); addEventListener('keydown', key)
   }
   const click = (e, i) => { if (dragged.current) { dragged.current = false; return } if (held !== null) move(held, i); else if (e.target.closest('.grip')) setHeld(i) }
-  const keys = (e, i) => { const j = i + { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (j >= 0 && j < o.length) { const grip = e.currentTarget; e.preventDefault(); move(i, j); requestAnimationFrame(() => grip.focus()) } }
+  const keys = (e, i) => { const j = i + { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (j >= 0 && j < o.length) { const grip = e.currentTarget; e.preventDefault(); move(i, j); requestAnimationFrame(() => document.activeElement === document.body && grip.focus()) } }
   const shift = i => !drag ? undefined : { transform: `translateY(${i === drag.i ? drag.by : i > drag.i && i <= drag.to ? -drag.size : i < drag.i && i >= drag.to ? drag.size : 0}px)` }
   return <><p className="hint" role="status">{held !== null ? 'Now choose the place it should go.' : 'Drag these into order, with the first one at the top.'}</p>
     <ol className={'ord drag' + (drag ? ' moving' : '')} ref={list}>{o.map((x, i) => <li key={x} style={shift(i)} className={(s.c ? (x === i ? 'ok' : 'no') : '') + (drag?.i === i || held === i ? ' up' : '')} onPointerDown={e => grab(e, i)} onClick={e => click(e, i)}><b className="place">{i + 1}</b><span><Rich>{a.steps[x]}</Rich></span>
