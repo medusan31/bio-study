@@ -66,6 +66,7 @@ test('energy practice problems have correct answers', async () => {
   }
 })
 
+import { climbList, isLetter, speedDeck, tiles } from '../shared/games.js'
 import { mixed } from '../shared/steady.js'
 import { DEPENDENT, INDEPENDENT, KINDS, run } from '../shared/species.js'
 const W = V.filter(v => v.ch !== 'M'), T = W.map(w => w.term)
@@ -400,4 +401,14 @@ test('similar questions share the same idea first, then the topic', () => {
     const q = Q.find(x => x.id === g[0]), seen = [q.id], n = Q.filter(x => x.skill === q.skill).length
     for (let i = 1; i < n; i++) { const s = similar(Q, q, seen, ideas); assert.equal(s.skill, q.skill); assert.equal(g.includes(s.id), i < g.length, q.id); assert.ok(!seen.includes(s.id)); seen.push(s.id) }
   }
+})
+
+test('games deal fair cards and always have enough questions', () => {
+  const by = Object.fromEntries(W.map(w => [keyOf(w), w]))
+  for (const ch of ['1', '2', '3', '4', '5', '6', '7']) {
+    const pool = W.filter(w => w.ch === ch), deck = speedDeck(pool, W), yes = deck.filter(c => c.k === c.d).length
+    assert.equal(yes, Math.ceil(deck.length / 2)); assert.equal(new Set(deck.map(c => c.k)).size, deck.length); for (const c of deck) assert.ok(c.k === c.d || by[c.k].def !== by[c.d].def)
+    const ids = climbList(Q.filter(q => String(q.ch) === ch), 11); assert.equal(new Set(ids).size, 11, 'chapter ' + ch); assert.ok(ids.every(id => Q.find(q => q.id === id).type === 'mc'))
+  }
+  for (const w of W) { const c = tiles(w).flat(); assert.ok(c.filter(isLetter).length > 1, w.term); assert.ok(c.every(x => /[A-Z/-]/.test(x)), w.term) }
 })

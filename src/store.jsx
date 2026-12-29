@@ -9,6 +9,8 @@ export const useStore = () => useContext(Store)
 export const WEAK_CLEARED = 'weak-cleared'
 
 const KEY = 'biology-guest'
+/** Best scores in the games, and the chapters chosen for them. */
+export const GAMES = 'biology-games'
 /** Weak spots that were cleared since the list was last open. */
 export const CLEARED = 'biology-cleared'
 const empty = () => ({ user: null, quizzes: [], attempts: [], guide: {}, vocab: {} })
@@ -123,7 +125,7 @@ export function StoreProvider({ children }) {
         clearTimeout(timer.current)
         try { if (uid) await cloud.current.clearProgress(uid) } catch (e) { console.error(e); throw new Error(reason(e)) }
         pending.current = { guide: {}, vocab: {} }
-        for (const k of ['biology-quiz', 'biology-vocab-quiz', 'biology-crosswords', CLEARED]) local.set(k, null)
+        for (const k of ['biology-quiz', 'biology-vocab-quiz', 'biology-crosswords', CLEARED, GAMES]) local.set(k, null)
         put({ ...empty(), user: now.current.user })
       },
       async signIn() {

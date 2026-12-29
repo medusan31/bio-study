@@ -34,6 +34,7 @@ A free biology study website for Chapters 1 to 7, plus a guide to using a micros
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
+- **Games:** a 60-second speed round, a food chain climb with three lives, a letter-guessing game and matching. All of them use the vocab list or the question bank, for the chapters the student picks. Only the climb's answers count toward topics.
 - **Progress:** scores by topic, weak spots and past quizzes. A topic becomes a weak spot after a missed question. It clears after two right answers in a row, or with **Clear all weak spots**, which keeps quizzes and scores. Students can also delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 

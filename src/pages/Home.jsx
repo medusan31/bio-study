@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { SIGN_IN, activities, chapters, guides, mainWords, vocabKey } from '../data.js'
 import { standing, withRedos } from '../../shared/quiz.js'
 import { hasWork, useStore } from '../store.jsx'
+import { LIST } from './Games.jsx'
 import { SIMS } from './Sims.jsx'
 import { useWeak } from './Quiz.jsx'
 import Cells from '../parts/Cells.jsx'
@@ -20,10 +21,11 @@ function Share() {
 
 export default function Home() {
   const { state } = useStore(), weak = useWeak().filter(s => s.weak), [tour, setTour] = useState(false), opener = useRef(), just = useJustCleared(weak)
-  return <main><section className="hero"><Cells /><div className="w"><h1>Study and practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides and simulators for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div><button ref={opener} className="tour-open" aria-expanded={tour} onClick={() => setTour(!tour)}>New here? Take a quick tour</button></div></section>
+  return <main><section className="hero"><Cells /><div className="w"><h1>Study and practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides, simulators and games for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div><button ref={opener} className="tour-open" aria-expanded={tour} onClick={() => setTour(!tour)}>New here? Take a quick tour</button></div></section>
     <div className="w">{tour && <Tour close={() => { setTour(false); opener.current.focus() }} />}{(weak.length > 0 || just.any) && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{just.rows}{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul>{weak.length > 0 && <a className="btn" href="#quiz-weak">Practice these</a>}</section>}
       <Share />
       <ChapterList state={state} title="Chapters" note="The study guides are interactive versions of the ones on Canvas, except for Chapters 1 and 2." />
+      <section><h2 className="band">Games</h2><div className="rows games">{LIST.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section>
       <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
 }
 
