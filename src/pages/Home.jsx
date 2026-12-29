@@ -1,20 +1,22 @@
-import { useState } from 'react'
-import { SIGN_IN, activities, chapters, guides, vocab, vocabKey } from '../data.js'
+import { useRef, useState } from 'react'
+import { SIGN_IN, activities, chapters, guides, mainWords, vocabKey } from '../data.js'
 import { standing, withRedos } from '../../shared/quiz.js'
 import { hasWork, useStore } from '../store.jsx'
 import { SIMS } from './Sims.jsx'
 import { useWeak } from './Quiz.jsx'
 import Cells from '../parts/Cells.jsx'
+import { useJustCleared } from '../parts/Cleared.jsx'
+import Tour from '../parts/Tour.jsx'
 
 const Meter = ({ k, n, label }) => <span className="meter"><span className="track"><i style={{ width: `${100 * k / n}%` }} /></span>{label}</span>
-const count = (state, id) => { const a = activities[id], w = vocab.filter(v => v.ch === id); return { done: a.filter(x => state.guide[x.ref]?.d).length, all: a.length, known: w.filter(v => state.vocab[vocabKey(v)] === 1).length, words: w.length } }
+const count = (state, id) => { const a = activities[id], w = mainWords(id); return { done: a.filter(x => state.guide[x.ref]?.d).length, all: a.length, known: w.filter(v => state.vocab[vocabKey(v)] === 1).length, words: w.length } }
 
 export default function Home() {
-  const { state } = useStore(), weak = useWeak().filter(s => s.weak)
-  return <main><section className="hero"><Cells /><div className="w"><h1>Practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides and simulators for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div></div></section>
-    <div className="w">{weak.length > 0 && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul><a className="btn" href="#quiz-weak">Practice these</a></section>}
+  const { state } = useStore(), weak = useWeak().filter(s => s.weak), [tour, setTour] = useState(false), opener = useRef(), just = useJustCleared(weak)
+  return <main><section className="hero"><Cells /><div className="w"><h1>Practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides and simulators for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div><button ref={opener} className="tour-open" aria-expanded={tour} onClick={() => setTour(!tour)}>New here? Take a quick tour</button></div></section>
+    <div className="w">{tour && <Tour close={() => { setTour(false); opener.current.focus() }} />}{(weak.length > 0 || just.any) && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{just.rows}{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul>{weak.length > 0 && <a className="btn" href="#quiz-weak">Practice these</a>}</section>}
       <ChapterList state={state} title="Chapters" note="The study guides are interactive versions of the ones on Canvas, except for Chapters 1 and 2." />
-      <section><h2 className="band">Simulators</h2><div className="rows five">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
+      <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
 }
 
 function ChapterList({ state, title, note }) {
@@ -55,8 +57,9 @@ function WeakSpots({ weak }) {
 }
 
 export function Progress() {
-  const { state, removeQuiz } = useStore(), stats = useWeak(), weak = stats.filter(x => x.weak)
+  const { state, removeQuiz } = useStore(), stats = useWeak(), weak = stats.filter(x => x.weak), just = useJustCleared(weak)
   return <main className="w"><h1>Your progress</h1>{!state.user && <p className="notice">This is saved only in this browser. {SIGN_IN && <><a href="#account">Sign in</a> to use it on any device.</>}</p>}
+    {just.any && <ul className="plain just-list">{just.rows}</ul>}
     {weak.length > 0 && <WeakSpots weak={weak} />}
     <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} remove={removeQuiz} none="Your last 60 quizzes will be listed here." />{hasWork(state) && <Clear />}</main>
 }

@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gradeShort, gradeTyped, grade, normalize, readNumber } from '../shared/grade.js'
-import { POOL, chapterPool, makeItem, newest, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, share, similar, skillStats, standing, withRedos } from '../shared/quiz.js'
+import { clearedBy, POOL, chapterPool, makeItem, newest, pickFromPool, pickQuiz, planPool, poolLimits, retryItem, share, similar, skillStats, standing, withRedos } from '../shared/quiz.js'
 const load = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'))
 const Q = load('questions'), K = load('skills'), V = load('vocab'), G = load('guides'), terms = V.map(v => v.term)
 const by = w => Q.find(q => q.answers?.includes(w))
@@ -66,7 +66,10 @@ test('energy practice problems have correct answers', async () => {
   }
 })
 
+import { mixed } from '../shared/steady.js'
+import { DEPENDENT, INDEPENDENT, KINDS, run } from '../shared/species.js'
 const W = V.filter(v => v.ch !== 'M'), T = W.map(w => w.term)
+const guides = JSON.parse(fs.readFileSync(new URL('../src/data/guides.json', import.meta.url), 'utf8'))
 const X = JSON.parse(fs.readFileSync(new URL('../src/data/crosswords.json', import.meta.url), 'utf8'))
 
 test('the calculator gets sums right', () => {
@@ -344,4 +347,47 @@ test('clearing weak spots keeps the score, and a new miss brings one back', () =
   const old = [{ id: ids[0], ok: false, t: 5 }, { id: ids[1], ok: true, t: 5 }]
   assert.equal(ph(old).weak, true); assert.deepEqual([ph(old, 5).weak, ph(old, 5).tries, ph(old, 5).right], [false, 2, 1])
   assert.equal(ph([...old, { id: ids[2], ok: true, t: 6 }], 5).weak, false); assert.equal(ph([...old, { id: ids[2], ok: false, t: 6 }], 5).weak, true)
+})
+
+test('the species simulator shows each relationship the right way around', () => {
+  const mean = p => p.reduce((n, x) => n + x[1], 0) / p.length, end = (kind, start = KINDS[kind].start) => run({ kind, start }).pts.map(mean), alone = kind => { const [a, b] = KINDS[kind].start; return [end(kind, [a, 0])[0], end(kind, [0, b])[1]] }
+  const sign = { 'Benefits': 1, 'Harmed': -1, 'Not affected': 0 }
+  for (const [kind, k] of Object.entries(KINDS)) { const both = end(kind), one = alone(kind); k.effects.forEach((e, i) => assert.equal(Math.round(both[i] - one[i]) && Math.sign(both[i] - one[i]), sign[e], `${kind} ${k.names[i]}`)) }
+  assert.ok(run({ kind: 'competition', start: [15, 60] }).gone[1] > 5)
+  // Predators peak after prey, and the cycle keeps going.
+  const [hares, lynx] = run({ kind: 'predation', start: [40, 12] }).pts, peak = (p, a, b) => p.filter(x => x[0] >= a && x[0] <= b).reduce((m, x) => x[1] > m[1] ? x : m)
+  for (const [a, b] of [[12, 24], [27, 40], [41, 54]]) { const h = peak(hares, a, b), l = peak(lynx, h[0], h[0] + 8); assert.ok(l[0] > h[0] && l[0] < h[0] + 7 && h[1] > 40, `${h} ${l}`) }
+})
+
+test('only density-dependent factors depend on crowding in the species simulator', () => {
+  const hit = (year, more) => run({ kind: 'mutualism', start: [10, 15], ...more(year) }).hits[0]
+  for (const dep of Object.keys(DEPENDENT)) { const f = y => ({ dep, depYear: y, who: 0 }); assert.ok(hit(40, f).share > hit(2, f).share + .4, dep) }
+  for (const ind of Object.keys(INDEPENDENT)) { const f = y => ({ ind, indYear: y }); assert.equal(hit(40, f).share, hit(2, f).share); assert.equal(run({ kind: 'mutualism', start: [10, 15], ...f(9) }).hits.length, 2) }
+  // No setting gives broken numbers.
+  for (const [kind, k] of Object.entries(KINDS)) for (const a of [0, 1, 20, k.most[0]]) for (const b of [0, 1, 20, k.most[1]]) for (const [dep, ind] of [['', ''], ['disease', 'fire'], ['food', 'freeze']]) for (const y of [1, 30, 55]) {
+    const r = run({ kind, start: [a, b], dep, depYear: y, who: 1, ind, indYear: y })
+    assert.ok(r.pts.flat().every(p => Number.isFinite(p[1]) && p[1] >= 0 && p[1] < 250), `${kind} ${a} ${b}`); if (!a) assert.equal(r.end[0], 0); if (!b) assert.equal(r.end[1], 0)
+  }
+})
+
+test('two right answers in practice clear a weak spot, even before the quiz is finished', () => {
+  const skills = [{ id: 's' }], qs = ['a', 'b', 'c', 'd'].map(id => ({ id, skill: 's' })), weak = list => skillStats(skills, qs, list)[0].weak
+  const practice = [{ id: 'b', ok: true, t: 20 }, { id: 'c', ok: true, t: 30 }], miss = { id: 'a', ok: false, t: 90, when: 10 }
+  assert.ok(!weak([...practice, miss]), 'missed first, then practiced twice'); assert.ok(weak([practice[0], miss])); assert.ok(weak([...practice, { ...miss, when: 40 }]), 'missed again after')
+  assert.ok(weak([...practice, { id: 'a', ok: false, t: 90 }]), 'a quiz marked only at the end counts from the end')
+  assert.deepEqual(clearedBy(skills, qs, [practice[0], miss], [practice[1]]), ['s']); assert.deepEqual(clearedBy(skills, qs, [miss], [practice[0]]), []); assert.deepEqual(clearedBy(skills, qs, practice, [miss]), [])
+})
+
+test('right answers in the study guides are spread evenly', () => {
+  const spots = {}, add = (n, i) => { (spots[n] ||= Array(n).fill(0))[i]++ }
+  for (const a of guides.flatMap(g => g.lessons.flatMap(l => l.b))) {
+    if (a.t === 'pick') add(a.options.length, mixed(a.options.map((_, i) => i), a.ref).findIndex(i => a.options[i].ok))
+    let n = -1; if (a.t === 'fill') for (const p of a.lines.flat()) if (p.o) { n++; const m = mixed(p.o, a.ref + n); assert.deepEqual([...m].sort(), [...p.o].sort()); add(p.o.length, m.indexOf(p.o[0])) }
+  }
+  for (const s of Object.values(spots)) { const all = s.reduce((a, b) => a + b); for (const n of s) assert.ok(n / all > .7 / s.length && n / all < 1.35 / s.length, JSON.stringify(spots)) }
+})
+
+test('right meanings in the vocab quiz are spread evenly', () => {
+  const at = [0, 0, 0, 0]; for (let i = 0; i < 400; i++) for (const q of pickVocab(W, 30, {}, W)) if (q.options) at[q.options.indexOf(q.k)]++
+  for (const n of at) assert.ok(Math.abs(n - 1000) < 150, String(at))
 })

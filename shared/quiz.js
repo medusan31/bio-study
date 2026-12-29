@@ -100,12 +100,20 @@ export function similar(questions, q, avoid = [], random = Math.random) {
 export function skillStats(skills, questions, attempts, since = 0) {
   const skillOf = Object.fromEntries(questions.map(q => [q.id, q.skill]))
   const runs = {}
-  for (const t of attempts) if (skillOf[t.id]) (runs[skillOf[t.id]] ||= []).push(t)
+  // Practice during a quiz is saved before the quiz's own answers, so go by when each one was given.
+  const when = t => t.when || t.t || 0
+  for (const t of [...attempts].sort((a, b) => when(a) - when(b))) if (skillOf[t.id]) (runs[skillOf[t.id]] ||= []).push(t)
   return skills.map(s => {
-    const all = runs[s.id] || [], r = all.filter(t => !since || t.t > since).map(t => !!t.ok)
+    const all = runs[s.id] || [], r = all.filter(t => !since || when(t) > since).map(t => !!t.ok)
     const cleared = r.length >= 2 && r.at(-1) && r.at(-2)
     return { ...s, tries: all.length, right: all.filter(t => t.ok).length, weak: r.includes(false) && !cleared }
   })
+}
+
+/** The skills that stop being weak spots when `added` answers come in. */
+export function clearedBy(skills, questions, attempts, added, since = 0) {
+  const weak = list => skillStats(skills, questions, list, since).filter(s => s.weak).map(s => s.id), now = weak([...attempts, ...added])
+  return weak(attempts).filter(id => !now.includes(id))
 }
 
 export const message = pct => pct === 100 ? 'Perfect Score!' : pct >= 80 ? 'Great Job!' : pct >= 60 ? 'Not Bad' : pct >= 40 ? 'Keep Practicing' : 'More Practice Needed'

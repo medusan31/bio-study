@@ -2,15 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store.jsx'
 import { Rich, Slash } from './Text.jsx'
 import { both } from '../../shared/vocab.js'
-
-// Same shuffled order every visit, so saved answers still line up with what the student saw.
-export function steady(list, seed) {
-  let h = 7
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]] }
-  return a
-}
+import { mixed, steady } from '../../shared/steady.js'
 
 const Note = ({ children }) => <p className="fb" role="status">{children}</p>
 
@@ -45,7 +37,7 @@ function Fill({ a, s, set }) {
   return <>{a.lines.map((l, i) => <p className="fill" key={i}>{l.map((p, j) => {
     if (typeof p === 'string') return <Rich key={j}>{p}</Rich>
     const b = ++n
-    return <Select key={j} value={v[b]} options={steady(p.o, a.ref + b)} label={`Blank ${b + 1}`} onChange={x => change(b, x)} state={s.c ? (v[b] === right[b] ? 'ok' : 'no') : ''} />
+    return <Select key={j} value={v[b]} options={mixed(p.o, a.ref + b)} label={`Blank ${b + 1}`} onChange={x => change(b, x)} state={s.c ? (v[b] === right[b] ? 'ok' : 'no') : ''} />
   })}</p>)}
     {s.c ? <Note>{k} of {right.length} correct.</Note> : null}
     <Buttons check={() => set({ ...s, a: v, c: 1, d: s.d || (k === right.length && !s.s ? 1 : 0) })} show={() => set({ ...s, a: right, c: 1, s: 1 })} redo={s.a && (() => set({ d: s.d || 0 }))} />
@@ -98,7 +90,7 @@ function Order({ a, s, set }) {
 }
 
 function Pick({ a, s, set }) {
-  return steady(a.options.map((_, i) => i), a.ref).map(i => {
+  return mixed(a.options.map((_, i) => i), a.ref).map(i => {
     const o = a.options[i], on = s.i === i
     return <div key={i}><button className={'opt ' + (on ? (o.ok ? 'ok' : 'no') : '')} aria-pressed={on} onClick={() => set({ ...s, i, d: s.d || (o.ok ? 1 : 0) })}><Rich>{o.x}</Rich></button>
       {on && <Note><b>{o.ok ? 'Correct.' : 'Not quite.'}</b> <Rich>{o.why}</Rich></Note>}</div>

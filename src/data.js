@@ -4,7 +4,7 @@ import questions from './data/questions.json'
 import skills from './data/skills.json'
 import vocab from './data/vocab.json'
 import crosswords from './data/crosswords.json'
-import { TWINS, alsoRight, keyOf, plain } from '../shared/vocab.js'
+import { TWINS, alsoRight, isFinals, keyOf, plain } from '../shared/vocab.js'
 import { normalize } from '../shared/grade.js'
 
 export { crosswords, guides, questions, skills, vocab }
@@ -36,6 +36,14 @@ export const activities = Object.fromEntries(guides.map(g => [g.id, g.lessons.fl
 export const vocabKey = keyOf
 // The vocab quiz and crosswords leave out the microscope.
 export const words = vocab.filter(v => v.ch !== 'M')
+// The class list stops at Chapter 5, so Chapters 6 and 7 have no extra words. All of theirs count.
+const listed = new Set(vocab.filter(isFinals).map(w => w.ch))
+export const hasList = ch => listed.has(ch)
+export const isExtra = w => listed.has(w.ch) && !isFinals(w)
+/** Leave out the extra words unless the student asked for them. */
+export const pickWords = (list, extra) => extra ? list : list.filter(w => !isExtra(w))
+/** The words that count toward finishing a chapter. Extra words never do. */
+export const mainWords = ch => vocab.filter(w => w.ch === ch && !isExtra(w))
 export const word = Object.fromEntries(words.map(w => [keyOf(w), w]))
 export const wordTerms = words.map(w => w.term)
 export const lessonName = Object.fromEntries(guides.flatMap(g => g.lessons.map(l => [l.id, `${l.id} ${l.title}`])))

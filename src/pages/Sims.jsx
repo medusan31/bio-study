@@ -1,16 +1,19 @@
 import { CalculatorButton } from '../parts/Calculator.jsx'
 import { memo, useMemo, useState } from 'react'
 import { Lines } from '../parts/Chart.jsx'
+import { boxClick } from '../parts/Text.jsx'
 import Elements from '../parts/Elements.jsx'
 import { Builder, MacroChart, QuickQuestions } from '../parts/Macro.jsx'
 
-const Slider = ({ label, value, show, ...p }) => <label className="slide"><span>{label}<b>{show ?? value}</b></span><input type="range" value={value} {...p} onChange={e => p.onChange(+e.target.value)} /></label>
-const Ask = ({ q, children }) => <details><summary>{q}</summary><p>{children}</p></details>
-const Choice = ({ legend, value, options, onChange }) => <fieldset><legend>{legend}</legend><div className="bins big">{options.map(([k, t]) => <button key={k} aria-pressed={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{t}</button>)}</div></fieldset>
+export const Slider = ({ label, value, show, ...p }) => <label className="slide"><span>{label}<b>{show ?? value}</b></span><input type="range" value={value} {...p} onChange={e => p.onChange(+e.target.value)} /></label>
+// The heading opens and closes by itself. Clicking the answer closes it too.
+export const Ask = ({ q, children }) => <details className="box" onClick={e => { if (!e.target.closest('summary') && boxClick(e)) e.currentTarget.open = false }}><summary>{q}</summary><p>{children}</p></details>
+export const Choice = ({ legend, value, options, onChange }) => <fieldset><legend>{legend}</legend><div className="bins big">{options.map(([k, t]) => <button key={k} aria-pressed={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{t}</button>)}</div></fieldset>
 
 export const SIMS = [
   ['sim-macromolecules', 'Macromolecules', 'Join building blocks and watch the bonds form.'],
   ['sim-population', 'Population growth', 'Change the growth rate, the limits and the disasters.'],
+  ['sim-species', 'Species interactions', 'Put two species together, then add a disease or a freeze.'],
   ['sim-pyramid', 'Energy pyramid', 'Follow energy up a food chain and practice the math.'],
   ['sim-microscope', 'Virtual microscope', 'Find, focus and center onion cells from 4× to 40×.'],
   ['sim-elements', 'Periodic table', 'See the rings and valence electrons of any element.'],
@@ -49,7 +52,8 @@ export function Population() {
       <Ask q="Start with more individuals than the carrying capacity. What happens, and why?">The population falls to the carrying capacity. There aren't enough resources for everyone, so deaths are higher than births.</Ask>
       <Ask q="Compare the storm with the habitat loss. Why does the population recover from only one?">The storm kills many individuals but leaves the resources in place, so the population grows back. Habitat loss lowers the carrying capacity itself, so the population settles at a smaller size.</Ask>
       <Ask q="Which event is density-independent?">The storm. It kills the same share of the population whether it is crowded or not.</Ask></section>
-    <p className="hint">This is a simple model. Real populations usually rise and fall around the carrying capacity.</p></main>
+    <p className="hint">This is a simple model. Real populations usually rise and fall around the carrying capacity.</p>
+    <p><a className="btn alt" href="#sim-species">Now try it with two species</a></p></main>
 }
 
 const LEVELS = [['Grass', 'Producers'], ['Grasshoppers', 'Primary consumers'], ['Frogs', 'Secondary consumers'], ['Hawks', 'Tertiary consumers']]
@@ -153,5 +157,5 @@ export function Macromolecules() {
 }
 
 export default function Sims() {
-  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows five">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
+  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
 }

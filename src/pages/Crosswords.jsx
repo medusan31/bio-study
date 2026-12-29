@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as cw from '../../shared/crossword.js'
 import { canCross, make } from '../../shared/layout.js'
-import { isFinals, letters, plain } from '../../shared/vocab.js'
-import { chapters, crosswords, word, words } from '../data.js'
+import { letters, plain } from '../../shared/vocab.js'
+import { chapters, crosswords, isExtra, pickWords, word, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
+import { ExtraToggle, readExtra, useExtra } from '../parts/Extra.jsx'
 import { PoolSlider } from './Quiz.jsx'
 
 // The timer stops by itself after this long without a key, tap, scroll or mouse move.
@@ -23,29 +24,32 @@ const name = p => MADE[p.id] || `Chapter ${p.id}: ${p.title}`
 const hasLetters = g => Object.values(g?.fill || {}).some(Boolean)
 
 const MADE = { finals: 'Finals study', custom: 'Custom crossword' }
-const usable = words.filter(canCross), onList = new Set(words.filter(isFinals).map(w => w.ch))
-// The class finals list stops at Chapter 5, so Chapters 6 and 7 use all of their vocab.
-const finals = usable.filter(w => isFinals(w) || !onList.has(w.ch))
+const usable = words.filter(canCross)
+/** The words a new puzzle can use. Extra words are left out unless the student wants them. */
+const allowed = extra => pickWords(usable, extra)
+const amount = (list, ch) => list.filter(w => w.ch === ch).length
 // The same number of words from each chapter, so no chapter takes over.
-const EVEN = Object.fromEntries([...new Set(finals.map(w => w.ch))].map(ch => [ch, Math.min(...[...new Set(finals.map(w => w.ch))].map(c => finals.filter(w => w.ch === c).length))]))
-const makeFinals = who => saveMade(who, { id: 'finals', want: 14, ...make(finals, EVEN, 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) })
+const makeFinals = who => { const list = allowed(readExtra()), chs = [...new Set(list.map(w => w.ch))], n = Math.min(...chs.map(ch => amount(list, ch))); return saveMade(who, { id: 'finals', want: 14, ...make(list, Object.fromEntries(chs.map(ch => [ch, n])), 14, { old: readMade(who, 'finals')?.entries.map(e => e.k) }) }) }
+/** Forget a Finals study puzzle that has no letters yet, so the next one follows a changed setting. */
+const dropUnstarted = who => { const s = readSaved(who); if (s.made.finals && !hasLetters(s.puzzles.finals)) { const { finals: _, ...made } = s.made; local.set(SAVED, { ...s, made }) } }
 
 // The custom crossword's word pool.
 const POOL = { 1: 4, 2: 14, 3: 12, 4: 12, 5: 8, 6: 12, 7: 10 }, PARTS = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
-const LIMITS = Object.fromEntries(PARTS.map(([id]) => [id, usable.filter(w => w.ch === id).length])), COUNTS = [8, 12, 16, 20], LEAST = 5
+const limits = extra => Object.fromEntries(PARTS.map(([id]) => [id, amount(allowed(extra), id)])), LIMITS = limits(true), within = (pool, extra) => { const max = limits(extra); return Object.fromEntries(PARTS.map(([id]) => [id, Math.min(pool[id], max[id])])) }, COUNTS = [8, 12, 16, 20], LEAST = 5
 const readSetup = () => { const s = local.get('biology-crossword-pool', null); return s && PARTS.every(([k]) => Number.isInteger(s.pool?.[k]) && s.pool[k] >= 0 && s.pool[k] <= LIMITS[k]) && COUNTS.includes(s.want) ? s : { pool: POOL, want: 12, bank: false } }
-const makeCustom = (who, { pool, want, bank }) => saveMade(who, { id: 'custom', want, bank, ...make(usable, pool, want, { old: readMade(who, 'custom')?.entries.map(e => e.k) }) })
+const makeCustom = (who, { pool, want, bank }) => saveMade(who, { id: 'custom', want, bank, ...make(allowed(readExtra()), within(pool, readExtra()), want, { old: readMade(who, 'custom')?.entries.map(e => e.k) }) })
 const sizes = w => `(${plain(w).split(/[ -]/).map(x => x.length).join(', ')})`
 /** The chapter a word is from. A puzzle with only one chapter doesn't need it. */
 const Tag = ({ w, b }) => b.entries.some(e => e.w.ch !== w.ch) && <small className="from">(Ch. {w.ch})</small>
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export default function Crosswords() {
-  const { state } = useStore(), saved = readAll(state.user?.uid || '')
+  const { state } = useStore(), who = state.user?.uid || '', saved = readAll(who), [extra, setExtra] = useExtra()
   return <main className="w"><h1>Crosswords</h1><p className="lead">Solve them here or print them. Leave out spaces and hyphens.</p>
+    <ExtraToggle words={usable} on={extra} onChange={v => { setExtra(v); dropUnstarted(who) }} note="Works for new Finals study and custom puzzles." />
     <div className="rows">{[['finals', '14 words from Chapters 1 to 7, new each time'], ['custom', 'Choose the chapters and the size']].map(([id, text]) => <a key={id} href={'#crossword-' + (id === 'custom' ? 'setup' : id)}><h2>{MADE[id]}</h2><p>{text}{saved[id]?.done ? '. Finished' : hasLetters(saved[id]) ? '. Started' : ''}</p></a>)}
-      {crosswords.map(p => { const s = saved[p.id], started = hasLetters(s)
-      return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
+      {crosswords.map(p => { const s = saved[p.id], started = hasLetters(s), extras = p.entries.filter(e => isExtra(word[e.k])).length
+      return <a key={p.id} href={'#crossword-' + p.id}><h2>{name(p)}</h2><p>{p.entries.length} words{extras > 0 && ` (${extras} extra)`}{s?.done ? '. Finished' : started ? '. Started' : ''}</p></a> })}</div></main>
 }
 
 export function Crossword({ id }) {
@@ -58,14 +62,15 @@ export function Crossword({ id }) {
 }
 
 function Setup({ who, ready }) {
-  const [setup, setAll] = useState(readSetup), { pool, want, bank } = setup, old = readSaved(who).puzzles.custom, total = PARTS.reduce((n, [k]) => n + pool[k], 0), [short, setShort] = useState(false)
+  const [setup, setAll] = useState(readSetup), [extra, setExtra] = useExtra(), { want, bank } = setup, pool = within(setup.pool, extra), most = limits(extra), usual = within(POOL, extra), old = readSaved(who).puzzles.custom, total = PARTS.reduce((n, [k]) => n + pool[k], 0), [short, setShort] = useState(false)
   const set = x => { const next = { ...setup, ...x }; setAll(next); local.set('biology-crossword-pool', next); setShort(false) }, same = p => PARTS.every(([k]) => p[k] === pool[k])
   const go = () => { const p = makeCustom(who, setup); if (!p) return setShort(true); ready(p) }
   return <main className="w narrow"><h1>Custom crossword</h1><p className="lead">Choose which chapters the words come from. Each puzzle is new.</p>
     {readMade(who, 'custom') && hasLetters(old) && !old.done && <div className="notice"><p>You have a custom crossword in progress. Making a new one replaces it.</p><a className="btn" href="#crossword-custom">Continue it</a></div>}
     <fieldset><legend>Word pool: {total}</legend><p className="hint">Each slider sets how many random words from that chapter go into the pool. <span className="usual-mark" /> marks the default.</p>
-      {PARTS.map(([k, t]) => <PoolSlider key={k} name={t} usual={POOL[k]} max={LIMITS[k]} value={pool[k]} onChange={v => set({ pool: { ...pool, [k]: v } })} />)}
-      <div className="btns"><button className="btn alt" disabled={same(POOL)} onClick={() => set({ pool: POOL })}>Reset to defaults</button><button className="btn alt" disabled={same(LIMITS)} onClick={() => set({ pool: LIMITS })}>Add everything</button></div></fieldset>
+      {PARTS.map(([k, t]) => <PoolSlider key={k} name={t} usual={usual[k]} max={most[k]} value={pool[k]} onChange={v => set({ pool: { ...pool, [k]: v } })} />)}
+      <div className="btns"><button className="btn alt" disabled={same(usual)} onClick={() => set({ pool: POOL })}>Reset to defaults</button><button className="btn alt" disabled={same(most)} onClick={() => set({ pool: most })}>Add everything</button></div>
+      <ExtraToggle words={usable} on={extra} onChange={v => { setExtra(v); dropUnstarted(who); setShort(false) }} /></fieldset>
     <fieldset><legend>How many words in the puzzle?</legend><div className="bins big">{COUNTS.map(n => <button key={n} aria-pressed={want === n} className={want === n ? 'on' : ''} onClick={() => set({ want: n })}>{n}</button>)}</div><p className="hint">The puzzle takes words from the pool, and each chapter keeps its share. {total < want ? `Your pool has ${total}, so the puzzle can't have more than that.` : 'Now and then a word won\'t fit, so you may get one or two fewer.'}</p></fieldset>
     <label className="ck"><input type="checkbox" checked={bank} onChange={e => set({ bank: e.target.checked })} /><span>Show a word bank under the puzzle</span></label>
     {short && <p className="error" role="alert">Those words don't cross each other. Add a few more and try again.</p>}

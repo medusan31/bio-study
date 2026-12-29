@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { grade } from '../shared/grade.js'
-import { newest } from '../shared/quiz.js'
-import { SIGN_IN, question, terms } from './data.js'
+import { clearedBy, newest } from '../shared/quiz.js'
+import { SIGN_IN, allQuestions, allSkills, question, terms } from './data.js'
 
 const Store = createContext(null)
 export const useStore = () => useContext(Store)
@@ -9,6 +9,8 @@ export const useStore = () => useContext(Store)
 export const WEAK_CLEARED = 'weak-cleared'
 
 const KEY = 'biology-guest'
+/** Weak spots that were cleared since the list was last open. */
+export const CLEARED = 'biology-cleared'
 const empty = () => ({ user: null, quizzes: [], attempts: [], guide: {}, vocab: {} })
 export const local = {
   get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } },
@@ -25,7 +27,7 @@ const reason = e => ({
 })[e.code] || 'Something went wrong. Please try again.'
 
 export function StoreProvider({ children }) {
-  const [state, setState] = useState(null), [problem, setProblem] = useState(''), [offer, setOffer] = useState(false)
+  const [state, setState] = useState(null), [problem, setProblem] = useState(''), [offer, setOffer] = useState(false), [cleared, setCleared] = useState([])
   const now = useRef(null), cloud = useRef(null), pending = useRef({ guide: {}, vocab: {} }), timer = useRef()
 
   const put = useCallback(next => { now.current = next; setState(next); if (!next.user) local.set(KEY, { ...next, user: undefined }) }, [])
@@ -70,6 +72,12 @@ export function StoreProvider({ children }) {
   }, [flush])
 
   const api = useMemo(() => {
+    // Weak spots that these answers clear are shown sliding away: now in a note, and once more in the list the next time it's open.
+    const celebrate = (before, added) => {
+      const ids = clearedBy(allSkills, allQuestions, before, added, now.current.guide[WEAK_CLEARED])
+      if (!ids.length) return
+      setCleared(c => [...c, ...ids]); local.set(CLEARED, [...new Set([...local.get(CLEARED, []), ...ids])])
+    }
     const save = (kind, values) => {
       const s = now.current
       put({ ...s, [kind]: { ...s[kind], ...values } })
@@ -84,8 +92,10 @@ export function StoreProvider({ children }) {
       setVocab: (key, value) => save('vocab', { [key]: value }),
       // `of` is the time of the quiz whose missed questions these were, if this is a redo.
       async addQuiz(items, of) {
-        const s = now.current, t = Date.now(), quiz = { id: String(t), t, ...(of && s.quizzes.some(z => z.t === of) && { of }), items: items.map(({ part, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
-        const tries = quiz.items.filter(i => i.a !== null).map(i => ({ id: i.id, ok: i.ok, t }))
+        const s = now.current, t = Date.now(), quiz = { id: String(t), t, ...(of && s.quizzes.some(z => z.t === of) && { of }), items: items.map(({ part, when, ...i }) => ({ ...i, ok: grade(question[i.id], i.a, terms).ok })) }
+        // `t` ties an answer to its quiz, and `when` is when it was checked, if that was before the end.
+        const tries = quiz.items.map((i, n) => ({ id: i.id, ok: i.ok, t, ...(items[n].when && { when: items[n].when }) })).filter((_, n) => items[n].a !== null)
+        celebrate(s.attempts, tries)
         put({ ...s, quizzes: newest([quiz, ...s.quizzes]), attempts: [...s.attempts, ...tries] })
         // Words from the vocab bank also update the student's list of known words.
         const known = Object.fromEntries(quiz.items.filter(i => question[i.id].key).map(i => [question[i.id].key, i.ok ? 1 : 0]))
@@ -93,8 +103,10 @@ export function StoreProvider({ children }) {
         if (s.user) Promise.all([cloud.current.saveQuiz(s.user.uid, quiz), tries.length && cloud.current.saveAttempts(s.user.uid, tries)]).catch(failed)
         return quiz
       },
-      addAttempt(item) {
+      // `unsaved` is what the student has answered so far in a quiz that isn't finished.
+      addAttempt(item, unsaved = []) {
         const s = now.current, a = { id: item.id, ok: grade(question[item.id], item.a, terms).ok, t: Date.now() }
+        celebrate([...s.attempts, ...unsaved], [a])
         put({ ...s, attempts: [...s.attempts, a] })
         if (s.user) cloud.current.saveAttempts(s.user.uid, [a]).catch(failed)
       },
@@ -105,12 +117,13 @@ export function StoreProvider({ children }) {
         const s = now.current
         put({ ...s, quizzes: s.quizzes.filter(z => !times.includes(z.t)), attempts: left(s) })
       },
+      clearedShown: () => setCleared(c => c.slice(1)),
       async clearProgress() {
         const uid = now.current.user?.uid
         clearTimeout(timer.current)
         try { if (uid) await cloud.current.clearProgress(uid) } catch (e) { console.error(e); throw new Error(reason(e)) }
         pending.current = { guide: {}, vocab: {} }
-        for (const k of ['biology-quiz', 'biology-vocab-quiz', 'biology-crosswords']) local.set(k, null)
+        for (const k of ['biology-quiz', 'biology-vocab-quiz', 'biology-crosswords', CLEARED]) local.set(k, null)
         put({ ...empty(), user: now.current.user })
       },
       async signIn() {
@@ -138,6 +151,6 @@ export function StoreProvider({ children }) {
     }
   }, [put, flush, failed])
 
-  const value = useMemo(() => ({ ...api, state, problem, offer }), [api, state, problem, offer])
+  const value = useMemo(() => ({ ...api, state, problem, offer, cleared }), [api, state, problem, offer, cleared])
   return <Store.Provider value={value}>{children}</Store.Provider>
 }

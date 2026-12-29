@@ -4,7 +4,7 @@ import { makeItem, similar } from '../../shared/quiz.js'
 import { PAIRS } from '../../shared/vocab.js'
 import { askable, lessonHash, question, skill, terms } from '../data.js'
 import { useStore } from '../store.jsx'
-import { Table } from './Text.jsx'
+import { Table, boxClick } from './Text.jsx'
 
 const LEVELS = ['Producer', 'Primary consumer', 'Secondary consumer', 'Tertiary consumer', 'Quaternary consumer']
 
@@ -42,7 +42,7 @@ function Match({ q, item, onChange }) {
  */
 function Folds({ rows, all }) {
   const start = rows.map(r => !!r.open), [open, setOpen] = useState(start), full = open.every(Boolean)
-  return <>{rows.map((r, i) => <div key={i} className={'ch fold ' + (r.tone || '')}><button aria-expanded={open[i]} onClick={() => setOpen(open.map((o, n) => n === i ? !o : o))}><span><b>{r.title}</b>{r.tag && <span className="tag">{r.tag}</span>}</span></button><div className={'why' + (open[i] ? '' : ' shut')}>{r.body}</div></div>)}
+  return <>{rows.map((r, i) => <div key={i} className={'ch fold ' + (r.tone || '')} onClick={e => boxClick(e, 'button') && setOpen(open.map((o, n) => n === i ? !o : o))}><button aria-expanded={open[i]}><span><b>{r.title}</b>{r.tag && <span className="tag">{r.tag}</span>}</span></button><div className={'why' + (open[i] ? '' : ' shut')}>{r.body}</div></div>)}
     {all && !start.every(Boolean) && <button className="btn alt fold-all" onClick={() => setOpen(full ? start : start.map(() => true))}>{full ? 'Show less' : all}</button>}</>
 }
 const Wrong = ({ o }) => <><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></>
@@ -105,11 +105,11 @@ export function Explained({ item, ok, as }) {
 }
 
 /** Practice on the same skill, one question at a time, inside a review. */
-export function Similar({ q, used, link }) {
+export function Similar({ q, used, link, unsaved }) {
   const { addAttempt } = useStore(), [item, setItem] = useState(null), [shown, setShown] = useState(false), [seen, setSeen] = useState(used)
   const next = () => { const s = similar(askable, q, seen); setSeen([...seen.filter(id => id !== s.id), s.id]); setItem(makeItem(s)); setShown(false) }
   if (!item) return <button className="btn alt" onClick={next}>Practice a similar question</button>
-  const check = () => { setShown(true); addAttempt(item) }
+  const check = () => { setShown(true); addAttempt(item, unsaved) }
   const s = question[item.id], ok = shown && grade(s, item.a, terms).ok
   return <div className="act similar"><p className="meta">Similar question: {skill[q.skill].name}</p>
     {shown ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} as="h3" /></> : <Ask item={item} onChange={(a, part) => setItem({ ...item, a, part })} onEnter={check} as="h3" />}

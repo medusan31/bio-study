@@ -34,8 +34,8 @@ export function BiomeGraph({ name, look, temp, spread, rain: [dry, wet] }) {
 
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v / 5)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => v / s <= 5) }
 
-/** Line chart. series: [{name, pts: [[x, y]], dash}], mark: a horizontal reference line {y, name}. */
-export function Lines({ title, x, y, series, mark, max, height = 290, label }) {
+/** Line chart. series: [{name, pts: [[x, y]], dash}], mark: a horizontal reference line {y, name}, events: vertical lines [{x, name}]. */
+export function Lines({ title, x, y, series, mark, events = [], max, height = 290, label }) {
   const [ref, W] = useWidth(), H = height, ps = series.flatMap(s => s.pts)
   const mx = Math.max(...ps.map(p => p[0])), my = max || Math.max(...ps.map(p => p[1])), st = nice(my), top = max || Math.ceil(my / st) * st
   const l = 22 + String(top.toLocaleString()).length * 7, t = 26, pw = W - l - 16, ph = H - t - 44, xs = nice(mx)
@@ -47,6 +47,7 @@ export function Lines({ title, x, y, series, mark, max, height = 290, label }) {
     {ticks.map(v => <g key={v}><path d={`M${l} ${Y(v)}H${W - 16}`} stroke="var(--line)" /><T x={l - 7} y={Y(v) + 4} a="end">{v.toLocaleString()}</T></g>)}
     {xt.map(v => <T key={v} x={X(v)} y={H - 24}>{v}</T>)}
     {mark && <><path d={`M${l} ${Y(mark.y)}H${W - 16}`} stroke="var(--ink)" strokeDasharray="5 5" /><T x={W - 18} y={Y(mark.y) - 7} a="end" f="var(--ink)">{mark.name}</T></>}
+    {events.map((e, i) => <g key={e.name}><path d={`M${X(e.x)} ${t}V${t + ph}`} stroke="var(--ink)" strokeDasharray="5 5" /><T x={X(e.x) + (e.x > mx / 2 ? -7 : 7)} y={t + 11 + i * 17} a={e.x > mx / 2 ? 'end' : 'start'} f="var(--ink)">{e.name}</T></g>)}
     {series.map((s, i) => <path key={s.name} d={'M' + s.pts.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')} fill="none" stroke={color(i)} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dash ? '2 8' : undefined} />)}
     <T x={2} y={14} a="start">{y}</T><T x={l + pw / 2} y={H - 4}>{x}</T>
   </svg>}

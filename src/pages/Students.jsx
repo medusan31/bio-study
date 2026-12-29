@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { skillStats } from '../../shared/quiz.js'
-import { activities, allQuestions, allSkills, vocab, vocabKey } from '../data.js'
+import { activities, allQuestions, allSkills, isExtra, vocab, vocabKey } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Past, Skills } from './Home.jsx'
 
 const ACTS = Object.values(activities).flat(), day = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Never'
+// Extra vocab doesn't count, the same as on the student's own pages.
+const MAIN = vocab.filter(v => !isExtra(v))
 const summary = s => {
   const n = s.attempts.length, stats = skillStats(allSkills, allQuestions, s.attempts)
-  return { ...s, n, pct: n ? Math.round(100 * s.attempts.filter(a => a.ok).length / n) : null, done: ACTS.filter(a => s.guide[a.ref]?.d).length, known: vocab.filter(v => s.vocab[vocabKey(v)] === 1).length, weak: stats.filter(x => x.weak), stats }
+  return { ...s, n, pct: n ? Math.round(100 * s.attempts.filter(a => a.ok).length / n) : null, done: ACTS.filter(a => s.guide[a.ref]?.d).length, known: MAIN.filter(v => s.vocab[vocabKey(v)] === 1).length, weak: stats.filter(x => x.weak), stats }
 }
 
 function useCloud(fn, deps) {
@@ -35,7 +37,7 @@ function List({ cloud, mine }) {
     <h2 className="band">{all.length} student{all.length === 1 ? '' : 's'}</h2>
     <div className="tools"><label>Search<input id="find" type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Name or email" /></label><label>Sort by<select id="sort" value={sort} onChange={e => setSort(e.target.value)}>{Object.entries(SORTS).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label></div>
     <div className="scroll"><table className="stack wide"><thead><tr>{['Student', 'Score', 'Questions', 'Weak spots', 'Activities', 'Words known', 'Last active'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{rows.map(s => <tr key={s.uid}><td><a href={'#student-' + s.uid}>{s.name || s.email}</a><small>{s.email}</small></td><td data-l="Score">{s.pct === null ? 'None yet' : s.pct + '%'}</td><td data-l="Questions">{s.n}</td><td data-l="Weak spots">{s.weak.length}</td><td data-l="Activities">{s.done} of {ACTS.length}</td><td data-l="Words known">{s.known} of {vocab.length}</td><td data-l="Last active">{day(s.updated)}</td></tr>)}</tbody></table></div>
+      <tbody>{rows.map(s => <tr key={s.uid}><td><a href={'#student-' + s.uid}>{s.name || s.email}</a><small>{s.email}</small></td><td data-l="Score">{s.pct === null ? 'None yet' : s.pct + '%'}</td><td data-l="Questions">{s.n}</td><td data-l="Weak spots">{s.weak.length}</td><td data-l="Activities">{s.done} of {ACTS.length}</td><td data-l="Words known">{s.known} of {MAIN.length}</td><td data-l="Last active">{day(s.updated)}</td></tr>)}</tbody></table></div>
     {!rows.length && <p>No student matches that search.</p>}
     <p className="hint">Scores count every question a student has answered, including retries. Use them to see who needs help, not as grades: the site can't stop a student from looking up answers.</p></>}</main>
 }
@@ -51,7 +53,7 @@ function One({ uid, cloud }) {
   if (data === undefined) return <main className="w"><p>Loading…</p></main>
   if (!data) return <main className="w"><h1>Student not found</h1><a href="#students">Back to students</a></main>
   const s = summary(data), remove = () => cloud.removeStudent(uid).then(() => { location.hash = 'students' }, e => { console.error(e); setBad(true) })
-  return <main className="w"><p><a href="#students">Back to students</a></p><h1>{s.name || s.email}</h1><p className="lead">{s.pct === null ? 'No questions answered yet' : `${s.pct}% correct on ${s.n} question${s.n === 1 ? '' : 's'}`}, {s.done} of {ACTS.length} activities, {s.known} of {vocab.length} words known</p>
+  return <main className="w"><p><a href="#students">Back to students</a></p><h1>{s.name || s.email}</h1><p className="lead">{s.pct === null ? 'No questions answered yet' : `${s.pct}% correct on ${s.n} question${s.n === 1 ? '' : 's'}`}, {s.done} of {ACTS.length} activities, {s.known} of {MAIN.length} words known</p>
     <Skills stats={s.stats} none="No questions answered yet." /><Past quizzes={s.quizzes} link={false} none="No quizzes yet." />
     <section className="les"><h2>Delete this student's data</h2>{sure ? <><p>This permanently deletes {s.name || 'this student'}'s quizzes and progress. They can still sign in and start again.</p><div className="btns"><button className="btn danger" onClick={remove}>Delete it</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div>{bad && <p className="error" role="alert">It wasn't deleted. Please try again.</p>}</> : <button className="btn alt" onClick={() => setSure(true)}>Delete data</button>}</section></main>
 }

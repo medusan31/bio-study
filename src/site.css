@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a14);--ink:light-dark(#14251c,#e8f1ea);--soft:light-dark(#4b5f54,#a9bdb0);--line:light-dark(#cfdcd3,#2c4236);--tint:light-dark(#eef6ec,#16271e);--leaf:#14532d;--act:light-dark(#176a3a,#7fd49b);--on:light-dark(#fff,#0e1a14);--act2:light-dark(#0c3f20,#b4f0c6);--hover:light-dark(#c9e8d0,#2b4e3b);--pink:light-dark(#b8235f,#ff8db8);--good:light-dark(#dff3e2,#173a25);--bad:light-dark(#fde6ee,#431a2b)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a14);--ink:light-dark(#14251c,#e8f1ea);--soft:light-dark(#4b5f54,#a9bdb0);--line:light-dark(#cfdcd3,#2c4236);--tint:light-dark(#eef6ec,#16271e);--leaf:light-dark(#14532d,#14301f);--act:light-dark(#176a3a,#7fd49b);--on:light-dark(#fff,#0e1a14);--act2:light-dark(#0c3f20,#b4f0c6);--hover:light-dark(#c9e8d0,#2b4e3b);--pink:light-dark(#b8235f,#ff8db8);--good:light-dark(#dff3e2,#173a25);--bad:light-dark(#fde6ee,#431a2b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -37,7 +37,7 @@ footer .w{align-items:center}.chno svg{width:34px;display:block}.chno{font-size:
 .links{display:flex;gap:6px}.links a{display:flex;align-items:center;min-height:44px;padding:0 13px;font-weight:600;border-radius:8px;background:var(--tint);text-decoration:none}.links a:hover{text-decoration:underline}
 .meters{display:flex;flex-wrap:wrap;gap:4px 28px}.meter{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--soft)}.meter .track{width:90px;margin:0}
 .track{height:8px;border-radius:4px;background:light-dark(#dbe7de,#26392e);overflow:hidden;flex:1}.track i{display:block;height:100%;background:var(--act);border-radius:4px;transition:width .3s}
-.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.rows a{background:var(--leaf);color:#fff;border-radius:14px;padding:22px;text-decoration:none}.rows h2,.rows h3{font-size:22px;font-weight:800}.rows.five{grid-template-columns:repeat(6,minmax(0,1fr))}.rows.five>*{grid-column:span 2}.rows.five>:nth-last-child(-n+2){grid-column:span 3}@media(max-width:820px){.rows.five>*{grid-column:span 3!important}.rows.five>:last-child{grid-column:1/-1!important}}@media(max-width:620px){.rows.five{grid-template-columns:minmax(0,1fr)}.rows.five>*{grid-column:auto!important}}.rows p{margin:.5em 0 0;color:#d5ead9}
+.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.rows a{background:var(--leaf);color:#fff;border-radius:14px;padding:22px;text-decoration:none}.rows h2,.rows h3{font-size:22px;font-weight:800}.rows p{margin:.5em 0 0;color:#d5ead9}
 @media(max-width:820px){.weak{grid-template-columns:minmax(0,1fr)}.weak .btn{justify-self:start}.rows{grid-template-columns:minmax(0,1fr)}.chapters article{grid-template-columns:40px minmax(0,1fr);gap:8px 14px;align-items:start}.chno{font-size:36px}.links{grid-column:2;flex-wrap:wrap}}
 
 .tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin:22px 0 8px}.tabs a{flex:none;padding:10px 16px;min-height:62px;text-decoration:none;color:var(--soft);font-weight:700;border-bottom:3px solid transparent;display:flex;flex-direction:column;justify-content:center}.tabs a[aria-current]{color:var(--ink);border-color:var(--pink)}.tabs small{font-weight:400;font-size:13.5px}
@@ -138,7 +138,7 @@ main.cross.w{max-width:1280px;padding-top:18px!important}.cross-top{display:flex
 .cross-top .link{padding:0;min-height:0}
 /* Explanations that open and close */
 .fold{padding:0}.fold>button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:48px;padding:11px 16px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.fold>button::after{content:'';flex:none;width:8px;height:8px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.fold>button[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}.fold>.why{padding:0 16px 12px}.fold>.why>p:first-child{margin-top:0}.fold>.why.shut{display:none}.fold .tag{margin-left:0}.fold>button b{margin-right:10px}.btn.fold-all{display:block;margin:12px 0}
-@media(hover:hover){.fold>button:hover{background:var(--hover)}}@media print{.fold>.why.shut{display:block}.fold>button::after,.fold-all{display:none!important}}
+@media(hover:hover){.fold:hover{background:var(--hover)!important}.box:hover{background:var(--tint)}}@media print{.fold>.why.shut{display:block}.fold>button::after,.fold-all{display:none!important}}
 /* Macromolecule simulator */
 .macro{margin:18px 0}.stage{display:block;width:100%;max-width:720px;margin:14px 0 6px;background:var(--tint);border-radius:14px}.macro .hint{margin:4px 0 0}.macro .finding{margin:16px 0 0;min-height:0;max-width:68ch}.macro .finding+p{margin:4px 0 0}
 .pc{stroke:#14251c;stroke-width:1.6}.pc.a{fill:#ffd98a}.pc.b{fill:#a8d8f5}.pc.c{fill:#a6e3a1}.pc.d{fill:#f9a8c9}.pc.e{fill:#d3bff5}.stage text{font-size:13px;font-weight:700;text-anchor:middle;fill:#14251c}.stage .ends text{fill:var(--ink);font-size:14px}
@@ -173,7 +173,7 @@ main.cross.w{max-width:1280px;padding-top:18px!important}.cross-top{display:flex
 .btn,.opt,.bins button,.rows a,.card,.know,.pad button,.keys button,.back,.theme,.links a,.tabs a,header nav a,.ord button{transition:background-color .12s,color .12s,box-shadow .12s,transform .12s}
 .btn:hover:not(:disabled){background:var(--act2);box-shadow:0 4px 12px #0005;transform:translateY(-2px)}
 .btn.alt:hover:not(:disabled){background:var(--hover);color:var(--act2);box-shadow:inset 0 0 0 2px var(--act),0 4px 12px #0003}
-.btn.pink:hover{background:#fff;color:#8c1546}.btn.ghost:hover{background:#d5f5dc;color:#14532d}.btn.danger:hover:not(:disabled){background:light-dark(#85123f,#ffc4da)}
+.btn.pink:hover{background:#fff;color:#8c1546}.btn.ghost:hover{background:light-dark(#d5f5dc,#2f5c3f);color:light-dark(#14532d,#fff)}.btn.danger:hover:not(:disabled){background:light-dark(#85123f,#ffc4da)}
 .rows a:hover,.card:not(.back):hover{background:#23804a;box-shadow:0 6px 18px #0005;transform:translateY(-3px)}
 .card.back:hover{background:var(--hover);transform:translateY(-3px)}
 .opt:hover:not(:disabled,.on),.bins button:hover:not(:disabled,.on),.know:hover:not(.ok),.pad button:hover{background:var(--hover);border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}
@@ -208,6 +208,33 @@ button.el:hover{outline:3px solid var(--act);z-index:1}.pt-key button:hover,.pt-
 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.wires path{fill:none;stroke:var(--wire,var(--act));stroke-width:5;stroke-linecap:round}.wires circle{fill:var(--act)}
 .w0{--wire:light-dark(#c2185b,#ff7eb0)}.w1{--wire:light-dark(#1565c0,#7db8ff)}.w2{--wire:light-dark(#b25500,#ffb060)}.w3{--wire:light-dark(#6a3fb5,#c3a3ff)}.w4{--wire:light-dark(#00796b,#5fe0cd)}.w5{--wire:light-dark(#7a6a00,#f0dc5a)}
 @media(prefers-reduced-motion:reduce){.moving li{transition:none}}
-/* Dark mode has no bright white buttons, which glare on dark screens. */
-header .back{background:light-dark(#fff,#0e1a14);color:light-dark(#14532d,#d8f3dd);box-shadow:inset 0 0 0 1.5px light-dark(#fff,#a6e3a1)}header .back:hover{background:light-dark(#a6e3a1,#2b4e3b)}
+/* In dark mode the top bar is one quiet set: dark green, matching buttons without outlines, and pale green text instead of white. */
+header{--bar:light-dark(#fff,#c3dcc9)}header,header a,header :is(nav,.me) a[aria-current]{color:var(--bar)}header :is(nav,.me) a:not([aria-current]){color:light-dark(#d5ead9,#a5c2ad)}
+header .back{background:light-dark(#fff,#24462f);color:light-dark(#14532d,#c3dcc9)}header .back:hover{background:light-dark(#a6e3a1,#2f5c3f)}
+.theme{background:light-dark(transparent,#24462f);border-color:light-dark(#a6e3a1,transparent);color:var(--bar)}.theme:hover{background:light-dark(#a6e3a1,#2f5c3f);color:light-dark(#14532d,#dcefe0)}
+header :is(nav,.me) a:is(:hover,:focus-visible){color:light-dark(#fff,#dcefe0);background:light-dark(#23804a,#24462f)}
+.rows a:hover,.card:not(.back):hover{background:light-dark(#1d6f3f,#1f4a30)}.btn.ghost{background:light-dark(#14532d,#24462f);box-shadow:inset 0 0 0 1.5px light-dark(#a6e3a1,transparent)}
+
 .btn.pink:hover{background:light-dark(#fff,#ffc9de)}
+/* Species interactions simulator */
+.roles{max-width:none}.roles span{white-space:nowrap;margin-left:14px}.species .sim{grid-template-rows:auto 1fr}.species .controls{grid-column:2;grid-row:1/3}.species .finding{min-height:9em}.species .finding p{margin:0 0 .5em}
+@media(max-width:820px){.species .controls{grid-column:auto;grid-row:auto}.species .sim{gap:12px}.species .finding{min-height:0;font-size:16.5px}.roles span{display:block;margin:2px 0 0}}
+@media(max-width:820px) and (min-height:600px){.species .graph{position:sticky;top:0;z-index:1;background:var(--bg);padding-block:6px;border-bottom:1px solid var(--line)}}
+/* Extra words and the home page tour */
+.extra{align-items:flex-start;margin:14px 0}.extra small{display:block}
+.tour-open{background:none;border:0;padding:10px 0;margin-top:10px;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px}.tour-open:hover{color:#a6e3a1}
+.tour{margin-top:28px;border:1.5px solid var(--act);border-radius:14px;padding:16px clamp(16px,3vw,28px) 22px;scroll-margin:12px}.tour-top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft);font-size:15px}.tour h2:focus{outline:none}
+.tour-parts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 20px}.tour-parts button{background:none;border:1px solid var(--soft);border-radius:20px;min-height:38px;padding:4px 14px;font-size:15px}.tour-parts button:hover{background:var(--hover)}.tour-parts .on{background:var(--act)!important;border-color:var(--act);color:var(--on);font-weight:600}
+.tour-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 40px;min-height:230px;align-items:start}.tour-demo>p:first-child{margin-top:0}.tour-say{min-height:3.2em}
+.tour-card{width:100%;min-height:170px;border:0;border-radius:14px;background:var(--leaf);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;font-size:22px}.tour-card.back{background:var(--tint);color:var(--ink);box-shadow:inset 0 0 0 2px var(--act)}.tour-card small{color:inherit}
+.tour-squares{display:flex;padding:20px 0}.tour-squares span{width:58px;height:58px;display:grid;place-items:center;border:1.5px solid var(--act);margin-right:-1.5px;font-size:28px;font-weight:600}.tour-squares .at{background:var(--hover);box-shadow:inset 0 0 0 3px var(--pink)}
+@media(max-width:620px){.tour-body{grid-template-columns:minmax(0,1fr);min-height:0}}
+.extra-tag{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid var(--soft);border-radius:10px;color:var(--soft);font-size:13px;font-style:normal;font-weight:600}
+/* The whole explanation box opens and closes, not just its heading. */
+.fold,.box{cursor:pointer;transition:background-color .12s}.box{border-radius:8px;margin-inline:-10px;padding-inline:10px}
+/* A weak spot that was just cleared shows for a moment, then slides away. */
+.cleared-note{position:fixed;top:14px;inset-inline:12px;z-index:9;display:grid;justify-items:center;pointer-events:none}.cleared-note>div{display:flex;align-items:center;gap:12px;max-width:440px;padding:12px 20px 12px 16px;border-radius:12px;background:light-dark(#fff,#1b3426);color:var(--ink);border:1.5px solid var(--act);box-shadow:0 8px 28px #0005;animation:drop-in .25s}.cleared-note b{display:block}
+.cleared-note svg,.just svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--act);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.just svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px}.just{font-weight:600}.just s{font-weight:400}.just-list{overflow:hidden;margin:16px 0}
+.going{animation:slide-off .45s ease-in forwards!important}@keyframes slide-off{to{transform:translateX(110vw);opacity:.4}}@keyframes drop-in{from{transform:translateY(-20px);opacity:0}}@keyframes fade-off{to{opacity:0}}
+.weak{overflow:hidden}@media(prefers-reduced-motion:reduce){.going{animation:fade-off .45s forwards!important}.cleared-note>div{animation:none}}@media print{.cleared-note{display:none}}
+.just{list-style:none}

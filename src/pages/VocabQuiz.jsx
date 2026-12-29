@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { gradeTyped, normalize } from '../../shared/grade.js'
 import { message, standing } from '../../shared/quiz.js'
 import { alsoRight, both, gradeVocab, isFinals, keyOf, noTwins, pickVocab, plain } from '../../shared/vocab.js'
-import { chapters, guideHash, lessonName, word, wordTerms, words } from '../data.js'
+import { chapters, guideHash, lessonName, pickWords, word, wordTerms, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
+import { ExtraToggle, useExtra } from '../parts/Extra.jsx'
 import { Slash } from '../parts/Text.jsx'
 import { Ring } from './Quiz.jsx'
 
@@ -29,15 +30,15 @@ export default function VocabQuiz() {
 
 function Setup({ start, known }) {
   const missed = words.filter(w => known[keyOf(w)] === 0)
-  const [from, setFrom] = useState('finals'), [chs, setChs] = useState(CHOICES.map(c => c[0])), [want, setWant] = useState('20')
-  const pool = from === 'finals' ? FINALS : from === 'missed' ? missed : words.filter(w => chs.includes(w.ch)), max = noTwins(pool).length
+  const [from, setFrom] = useState('finals'), [chs, setChs] = useState(CHOICES.map(c => c[0])), [want, setWant] = useState('20'), [extra, setExtra] = useExtra(), inChs = words.filter(w => chs.includes(w.ch))
+  const pool = from === 'finals' ? FINALS : from === 'missed' ? missed : pickWords(inChs, extra), max = noTwins(pool).length
   const n = Math.min(max, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([10, 20, 40, max])].filter(x => x <= max && x > 0)
   const by = missed.reduce((a, w) => ({ ...a, [w.lesson]: [...(a[w.lesson] || []), w] }), {})
   return <main className="w narrow"><h1>Vocab quiz</h1><p className="lead">Type the word for most meanings, and choose the meaning for the rest.</p>
     <fieldset><legend>Words from</legend><div className="bins big">{[['finals', 'Finals list'], ['chapters', 'Chapters I choose'], ['missed', `Words to review (${missed.length})`]].map(([k, t]) => <button key={k} aria-pressed={from === k} className={from === k ? 'on' : ''} disabled={k === 'missed' && !missed.length} onClick={() => setFrom(k)}>{t}</button>)}</div>
       {from === 'finals' && <p className="hint">The class vocab list, plus a few words from the final study guide. It covers Chapters 1 to 5.</p>}</fieldset>
     {from === 'chapters' && <fieldset><legend>Chapters</legend>{CHOICES.map(([id, t]) => <label className="ck" key={id}><input type="checkbox" checked={chs.includes(id)} onChange={e => setChs(e.target.checked ? [...chs, id] : chs.filter(x => x !== id))} /><span>{t}</span></label>)}
-      <button className="link" onClick={() => setChs(chs.length === CHOICES.length ? [] : CHOICES.map(c => c[0]))}>{chs.length === CHOICES.length ? 'Clear all' : 'Choose all'}</button></fieldset>}
+      <button className="link" onClick={() => setChs(chs.length === CHOICES.length ? [] : CHOICES.map(c => c[0]))}>{chs.length === CHOICES.length ? 'Clear all' : 'Choose all'}</button><ExtraToggle words={inChs} on={extra} onChange={setExtra} /></fieldset>}
     {from === 'missed' && <ul className="plain">{Object.entries(by).map(([l, ws]) => <li key={l}><b>{lessonName[l]}:</b> {ws.map(plain).join(', ')}</li>)}</ul>}
     <fieldset><legend>How many words?</legend><div className="bins big">{presets.map(p => <button key={p} aria-pressed={n === p} className={n === p ? 'on' : ''} onClick={() => setWant(String(p))}>{p === max ? `All ${p}` : p}</button>)}
       <label className="num">or type a number<input type="number" inputMode="numeric" min="1" max={max || 1} value={want} onChange={e => setWant(e.target.value)} onBlur={() => setWant(String(n))} /></label></div></fieldset>

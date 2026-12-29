@@ -15,3 +15,13 @@ export function Table({ rows }) {
     <tbody>{rows.slice(1).map((r, i) => <tr key={i}>{r.map((x, j) => <td key={j} data-l={rows[0][j]}><Rich>{x}</Rich></td>)}</tr>)}</tbody>
   </table></div>
 }
+
+/**
+ * Whether a click in a box that opens and closes should toggle it. The whole box counts, except for links and buttons
+ * inside it, and except when the student was selecting text. `head` is the box's own heading, which always counts.
+ */
+export function boxClick(e, head) {
+  const at = e.target.closest('a,button,summary,input,select,textarea,label')
+  if (at && e.currentTarget.contains(at)) return at.matches(head) && at.parentElement === e.currentTarget
+  return !String(getSelection())
+}
