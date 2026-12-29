@@ -127,6 +127,19 @@ function sound(p, least) {
 
 test('crosswords are laid out correctly', () => { assert.equal(X.length, 6); for (const p of X) sound(p, 11) })
 
+test('ready-made crosswords never use two words that mean the same thing', () => {
+  for (const p of X) { const t = p.entries.map(e => W.find(w => keyOf(w) === e.k)); assert.equal(noTwins(t).length, t.length, p.title); for (const a of t) for (const b of t) assert.ok(!alsoRight(a).includes(b.term), `${p.title}: ${a.term} and ${b.term}`) }
+})
+
+test('a crossword started before some of its words were replaced keeps the letters that still belong', () => {
+  const words = { cat: { term: 'Cat' }, acid: { term: 'Acid' }, bag: { term: 'Bag' } }, puzzle = (v, k) => cw.build({ v, w: 3, h: 4, entries: [{ n: 1, dir: 'across', x: 0, y: 0, k, since: v }, { n: 2, dir: 'down', x: 1, y: 0, k: 'acid' }] }, words)
+  const old = puzzle(1, 'cat'), now = puzzle(2, 'bag'), half = typing(old, cw.pick(old, cw.start(old), '0,0'), 'CAT'), { v: _, ...before } = half
+  const g = cw.resume(now, before); assert.deepEqual(g.fill, { '1,0': 'A' }); assert.equal(g.v, 2); assert.ok(!g.done)
+  assert.deepEqual(cw.resume(now, { ...g, fill: { '0,0': 'B', '1,0': 'A' } }).fill, { '0,0': 'B', '1,0': 'A' })
+  const over = cw.resume(now, { ...before, done: true }); assert.ok(over.done); assert.equal(now.list.map(c => over.fill[c.k]).join(''), 'BAGCID')
+  assert.deepEqual(cw.resume(now, { ...before, at: { k: '9,9', dir: 'down' } }).at, cw.start(now).at); assert.deepEqual(cw.resume(now, undefined), cw.start(now))
+})
+
 test('made crosswords connect, keep a mix of chapters and never use two words for one clue', () => {
   const usable = W.filter(canCross), listed = new Set(W.filter(isFinals).map(w => w.ch)), finals = usable.filter(w => isFinals(w) || !listed.has(w.ch)), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
   const even = Object.fromEntries(['1', '2', '3', '4', '5', '6', '7'].map(ch => [ch, 8])); let last = []

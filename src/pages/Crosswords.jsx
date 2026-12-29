@@ -109,7 +109,7 @@ function Clue({ children, id }) {
 
 function Puzzle({ p, fresh }) {
   const { state } = useStore(), who = state.user?.uid || '', b = useMemo(() => cw.build(p, word), [p]), touch = useTouch()
-  const [g, setGame] = useState(() => { const s = readAll(who)[p.id], g = { ...cw.start(b), ...s, skip: local.get('biology-skip', true) }; return b.cells[g.at.k] ? g : cw.start(b) })
+  const [g, setGame] = useState(() => ({ ...cw.resume(b, readAll(who)[p.id]), skip: local.get('biology-skip', true) }))
   const [popup, setPopup] = useState(''), [paused, setPaused] = useState(false), [bank, setBank] = useState(!!p.bank), [timer, setTimer] = useState(() => local.get('biology-timer', true))
   const board = useRef(), lists = useRef({}), latest = useRef(g), now = cw.entryAt(b, g), cross = b.entries[b.cells[g.at.k][g.at.dir === 'down' ? 'across' : 'down']]
   const all = b.list.map(c => c.k), last = useRef({ at: Date.now(), time: g.time }), sit = () => board.current?.focus({ preventScroll: true })

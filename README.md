@@ -135,7 +135,7 @@ A question with `"type": "vocab"` is typed in. It has a list of accepted `answer
 
 Vocab is in `src/data/vocab.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Together they make the finals list.
 
-Crossword clues update by themselves when you change a meaning. If you add, remove or rename a word, run `npm run crosswords` to lay out the puzzles again.
+Crossword clues update by themselves when you change a meaning. If you add, remove or rename a word, run `npm run crosswords` to lay out the puzzles again. No puzzle uses two words that mean the same thing, such as consumer and heterotroph. Laying them out again changes every ready-made puzzle, so letters students already typed won't line up. To replace just a word or two, edit `src/data/crosswords.json`, raise that puzzle's `v` and give the new entries the same number as `since`. Then students keep the rest of their letters.
 
 ## Privacy and limits
 

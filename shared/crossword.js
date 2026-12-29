@@ -11,10 +11,23 @@ export function build(p, word) {
     cells[keys[0]].n = e.n
     return { ...e, i, keys, w }
   })
-  return { w: p.w, h: p.h, cells, entries, list: Object.values(cells).sort((a, b) => a.y - b.y || a.x - b.x) }
+  return { v: p.v || 1, w: p.w, h: p.h, cells, entries, list: Object.values(cells).sort((a, b) => a.y - b.y || a.x - b.x) }
 }
 
-export const start = b => ({ ...NEW, at: { k: b.entries[0].keys[0], dir: b.entries[0].dir } })
+export const start = b => ({ ...NEW, v: b.v, at: { k: b.entries[0].keys[0], dir: b.entries[0].dir } })
+/**
+ * Pick up a saved puzzle. If words in it were replaced since then (`v` went up, and the new entries say `since` when), keep every
+ * letter that still belongs and leave the new words blank. A finished puzzle stays finished.
+ */
+export function resume(b, saved) {
+  let g = { ...start(b), ...saved }
+  if (saved && (saved.v || 1) < b.v) {
+    const stays = c => ['across', 'down'].some(d => c[d] !== undefined && (b.entries[c[d]].since || 1) <= (saved.v || 1))
+    const keep = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => b.cells[k] && stays(b.cells[k])))
+    g = { ...g, v: b.v, fill: g.done ? Object.fromEntries(b.list.map(c => [c.k, c.c])) : keep(g.fill), marks: keep(g.marks), pencil: keep(g.pencil) }
+  }
+  return b.cells[g.at?.k]?.[g.at.dir] === undefined ? { ...g, at: start(b).at } : g
+}
 export const entryAt = (b, g) => b.entries[b.cells[g.at.k][g.at.dir]]
 const other = dir => dir === 'down' ? 'across' : 'down'
 /** Go to a square, keeping the direction if a word runs that way there. */
