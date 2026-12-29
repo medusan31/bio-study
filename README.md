@@ -16,7 +16,7 @@ A free biology study website for Chapters 1 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 300 questions covering 41 topics. Every answer choice has its own explanation. After a miss, students can practice a similar question, starting with ones that test the same idea.
+- **Quizzes:** 339 questions covering 41 topics. Every answer choice has its own explanation. After a miss, students can practice a similar question, starting with ones that test the same idea.
 - **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of 176 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 278 questions, with fewer from Chapter 1, a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
 - **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
