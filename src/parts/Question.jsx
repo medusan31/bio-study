@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { grade, gradeShort, gradeTyped } from '../../shared/grade.js'
+import { grade, gradeShort, gradeTyped, normalize } from '../../shared/grade.js'
 import { makeItem, similar } from '../../shared/quiz.js'
-import { PAIRS } from '../../shared/vocab.js'
-import { askable, ideas, lessonHash, question, skill, terms } from '../data.js'
+import { differ, meant } from '../../shared/mixups.js'
+import { PAIRS, plain } from '../../shared/vocab.js'
+import { askable, ideas, lessonHash, question, skill, terms, words } from '../data.js'
 import { useStore } from '../store.jsx'
 import { Table, boxClick } from './Text.jsx'
 
@@ -46,6 +47,12 @@ function Folds({ rows, all }) {
     {all && !start.every(Boolean) && <button className="btn alt fold-all" onClick={() => setOpen(full ? start : start.map(() => true))}>{full ? 'Show less' : all}</button>}</>
 }
 const Wrong = ({ o }) => <><p><b>Why someone might choose it:</b> {o.tempting}</p><p><b className="p">Why it's wrong:</b> {o.wrong}</p></>
+
+/** Why the word a student gave isn't the one asked for. */
+export function Mixed({ said, w }) {
+  const how = differ(said, w)
+  return how ? <p><b>How they differ:</b> {how}</p> : <p><b>{plain(said)}</b> means: {said.def}</p>
+}
 
 /** The right matches, with what the student chose for each. */
 const Matched = ({ q, item }) => <><Folds key={q.id} all="Explain all matches" rows={q.options.map((o, i) => { const mine = item.a && item.a[i] === i
@@ -97,11 +104,11 @@ export function Explained({ item, ok, as }) {
     const o = q.options[i], mine = item.a === i
     return { title: `${'ABCD'[n]}. ${o.text}`, tag: mine && o.correct ? 'Your answer, correct' : mine ? 'Your answer' : o.correct && 'Correct answer', tone: o.correct ? 'ok' : mine ? 'no' : '', open: mine || o.correct, body: o.correct ? <p><b>Why it's correct:</b> {o.why}</p> : <Wrong o={o} /> }
   })} /></>
-  const typo = ok && gradeTyped(q, item.a, terms).typo, pair = PAIRS[q.answers[0].toLowerCase()]
+  const typo = ok && gradeTyped(q, item.a, terms).typo, w = words.find(x => normalize(plain(x)) === normalize(q.answers[0])), own = !ok && item.a ? q.confused.find(c => normalize(c.term) === normalize(item.a)) : null, said = !ok && item.a && !own ? meant(item.a, words) : null, pair = PAIRS[q.answers[0].toLowerCase()]
   return <><Prompt q={q} as={as} />
-    {!ok && <div className="ch no"><b>{item.a || 'No answer'}</b><span className="tag">Your answer</span></div>}
+    {!ok && <div className="ch no"><b>{item.a || 'No answer'}</b><span className="tag">Your answer</span>{own ? <p>{own.why}</p> : said && w && said !== w && <Mixed said={said} w={w} />}</div>}
     <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Example:</b> {q.why}</p>{pair && <p><b>Also right:</b> {pair}. Either word counts.</p>}</div>
-    <Folds key={q.id} rows={q.confused.map(c => ({ title: `Often confused with: ${c.term}`, body: <p>{c.why}</p> }))} /></>
+    <Folds key={q.id} rows={q.confused.filter(c => c !== own).map(c => ({ title: `Often confused with: ${c.term}`, body: <p>{c.why}</p> }))} /></>
 }
 
 /** Practice on the same skill, one question at a time, inside a review. */

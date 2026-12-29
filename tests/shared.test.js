@@ -67,6 +67,7 @@ test('energy practice problems have correct answers', async () => {
 })
 
 import { climbList, isLetter, speedDeck, tiles } from '../shared/games.js'
+import { MIX, differ, meant } from '../shared/mixups.js'
 import { mixed } from '../shared/steady.js'
 import { DEPENDENT, INDEPENDENT, KINDS, run } from '../shared/species.js'
 const W = V.filter(v => v.ch !== 'M'), T = W.map(w => w.term)
@@ -411,4 +412,12 @@ test('games deal fair cards and always have enough questions', () => {
     const ids = climbList(Q.filter(q => String(q.ch) === ch), 11); assert.equal(new Set(ids).size, 11, 'chapter ' + ch); assert.ok(ids.every(id => Q.find(q => q.id === id).type === 'mc'))
   }
   for (const w of W) { const c = tiles(w).flat(); assert.ok(c.filter(isLetter).length > 1, w.term); assert.ok(c.every(x => /[A-Z/-]/.test(x)), w.term) }
+})
+
+test('a mixed-up word is recognized and explained', () => {
+  const by = Object.fromEntries(W.map(w => [w.term, w])); for (const [a, b, say] of MIX) { assert.ok(by[a], a); assert.ok(by[b], b); assert.ok(say.length > 40); assert.equal(differ(by[a], by[b]), say); assert.equal(differ(by[b], by[a]), say) }
+  assert.equal(new Set(MIX.map(m => m.slice(0, 2).sort().join())).size, MIX.length)
+  assert.equal(meant('atomic mass', W).term, 'Atomic mass'); assert.equal(meant('Atomic Mas', W).term, 'Atomic mass'); assert.equal(meant('emmigration', W).term, 'Emigration'); assert.equal(meant('banana', W), undefined); assert.equal(meant('', W), undefined)
+  assert.match(differ(by.Consumer, by.Autotroph), /Heterotrophs/); assert.equal(differ(by.Consumer, by.Heterotroph), undefined)
+  for (const w of W) assert.equal(meant(w.term.replace(/\s*\(.*\)/, ''), W).def, w.def, w.term)
 })

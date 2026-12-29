@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gradeTyped, normalize } from '../../shared/grade.js'
 import { message, standing } from '../../shared/quiz.js'
+import { differ, meant } from '../../shared/mixups.js'
 import { alsoRight, both, gradeVocab, isFinals, keyOf, noTwins, pickVocab, plain } from '../../shared/vocab.js'
 import { chapters, guideHash, lessonName, pickWords, word, wordTerms, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
@@ -65,11 +66,11 @@ function Run({ run, setRun, finish, quit }) {
 
 function Verdict({ item, w }) {
   const { ok } = gradeVocab(item, w, wordTerms), said = !item.options && item.a ? normalize(item.a) : ''
-  const other = !ok && (item.options ? word[item.a] : words.find(x => said && [normalize(plain(x)), normalize(plain(x)) + 's'].includes(said)))
+  const other = !ok && (item.options ? word[item.a] : meant(item.a, words)), how = other && differ(other, w)
   const same = ok && !item.options && alsoRight(w).some(t => [normalize(t), normalize(t) + 's'].includes(said)), typo = ok && !item.options && gradeTyped({ answers: [plain(w), ...alsoRight(w)], confused: [] }, item.a, wordTerms).typo
   return <div role="status"><p className={'verdict ' + (ok ? 'good' : 'bad')}>{ok ? 'Correct' : 'Not quite'}</p>
     {!item.options && (!ok || same || typo) && <p>{ok ? same ? 'That works too. The word on the list is ' : 'Check the spelling: ' : 'The word is '}<b>{both(w)}</b>.</p>}
-    {other && <p>{item.options ? 'The meaning you chose is for ' : 'You typed '}<b>{item.options ? both(other) : plain(other)}</b>{item.options ? '.' : `, which means: ${other.def}`}</p>}</div>
+    {other && other !== w && <p>{item.options ? 'The meaning you chose is for ' : 'You typed '}<b>{item.options ? both(other) : plain(other)}</b>{item.options || how ? '.' : `, which means: ${other.def}`}{how && <> <b>How they differ:</b> {how}</>}</p>}</div>
 }
 
 const marks = items => items.map(i => ({ id: i.k, a: i.a, ok: gradeVocab(i, word[i.k], wordTerms).ok }))
