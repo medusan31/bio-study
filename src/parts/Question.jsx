@@ -84,7 +84,7 @@ function Typed({ q, a }) {
   return <>{!ok && <div className="ch no"><b>{a || 'No answer'}</b><span className="tag">Your answer</span>{wrong && <Wrong o={wrong} />}</div>}
     <div className="ch ok"><b>{right.text}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{a}.” Check the spelling before a test.</p>}<p><b>Why it's correct:</b> {right.why}</p></div>
     <p className="hint">Other answers people often give:</p>
-    <Folds key={q.id} all="Explain all of these" rows={q.options.filter(o => !o.correct && o !== wrong).map(o => ({ title: o.text, body: <Wrong o={o} /> }))} /></>
+    <Folds key={q.id} all="See why the others are wrong" rows={q.options.filter(o => !o.correct && o !== wrong).map(o => ({ title: o.text, body: <Wrong o={o} /> }))} /></>
 }
 
 /** An answered question, with every choice explained in the order the student saw it. */
@@ -93,7 +93,7 @@ export function Explained({ item, ok, as }) {
   if (q.type === 'order') return <><Prompt q={q} as={as} /><Chain q={q} item={item} ok={ok} /></>
   if (q.type === 'match') return <><Prompt q={q} as={as} /><Matched q={q} item={item} /></>
   if (item.typed) return <><Prompt q={q} as={as} /><Typed q={q} a={item.a} /></>
-  if (q.type === 'mc') return <><Prompt q={q} as={as} /><Folds key={q.id} all="Explain all choices" rows={item.order.map((i, n) => {
+  if (q.type === 'mc') return <><Prompt q={q} as={as} /><Folds key={q.id} all="See why the others are wrong" rows={item.order.map((i, n) => {
     const o = q.options[i], mine = item.a === i
     return { title: `${'ABCD'[n]}. ${o.text}`, tag: mine && o.correct ? 'Your answer, correct' : mine ? 'Your answer' : o.correct && 'Correct answer', tone: o.correct ? 'ok' : mine ? 'no' : '', open: mine || o.correct, body: o.correct ? <p><b>Why it's correct:</b> {o.why}</p> : <Wrong o={o} /> }
   })} /></>
