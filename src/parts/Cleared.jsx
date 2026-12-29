@@ -3,7 +3,7 @@ import { skill } from '../data.js'
 import { CLEARED, local, useStore } from '../store.jsx'
 
 const Tick = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7" /></svg>
-const STAY = 1700, SLIDE = 450
+const STAY = 2700, SLIDE = 450
 
 /** A note at the top of the screen when a weak spot is cleared. It stays for a moment, then slides off. */
 export function ClearedNote() {
