@@ -113,7 +113,7 @@ export default function Activity({ a }) {
 const WIRES = '(min-width:821px) and (pointer:fine)'
 
 /** A matching round for vocab. Start from either side. With a mouse, wires can be dragged between the two sides. */
-export function MatchRound({ words, onDone }) {
+export function MatchRound({ words, onDone, onMark }) {
   const [defs] = useState(() => [...words].sort(() => Math.random() - .5)), [wires, setWires] = useState(() => matchMedia(WIRES).matches)
   const [on, setOn] = useState(null), [won, setWon] = useState([]), [miss, setMiss] = useState(null), [misses, setMisses] = useState(0)
   const box = useRef(), stop = useRef(), dragged = useRef(false), [ends, setEnds] = useState({}), [pull, setPull] = useState(null)
@@ -126,6 +126,7 @@ export function MatchRound({ words, onDone }) {
     return () => { seen.disconnect(); m.removeEventListener('change', flip); stop.current?.() }
   }, [])
   const join = (from, to) => {
+    onMark?.(from.term === to.term)
     if (from.term === to.term) { setWon(w => [...w, to.term]); setOn(null); setMiss(null) } else { setMiss(to); setMisses(n => n + 1) }
   }
   const choose = (side, term) => {

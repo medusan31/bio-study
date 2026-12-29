@@ -19,7 +19,7 @@ const PARTS = [
   ['Study guides', 'Read a lesson, then do the activities in it: drag steps into order, sort, match and fill in blanks. The site keeps track of which ones you finish.', null, 'guides', 'Open the study guides'],
   ['Simulators', 'Move a slider and watch what changes. You can grow a population, build molecules, see how two species affect each other and more.', null, 'sims', 'Try a simulator'],
   ['Microscope and lab', 'Turn the focus and stage knobs, and see why the slide and the image move opposite ways. There is also a guide to lab equipment and safety.', null, 'scope-practice', 'Try the microscope'],
-  ['Games', 'Race the clock, climb a food chain or save a plant by guessing letters. The games use the same vocab and questions, so playing is studying.', null, 'games', 'Pick a game'],
+  ['Games', 'Race the clock, climb a food chain or grow a garden by guessing letters. The games use the same vocab and questions, so playing is studying.', null, 'games', 'Pick a game'],
   ['Progress', 'See your past quizzes and how you do on each topic. Topics you miss become weak spots, and you can practice just those. It\'s all saved in this browser.', null, 'progress', 'See your progress'],
 ]
 

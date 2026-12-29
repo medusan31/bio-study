@@ -66,7 +66,7 @@ test('energy practice problems have correct answers', async () => {
   }
 })
 
-import { climbList, isLetter, speedDeck, tiles } from '../shared/games.js'
+import { climbList, isLetter, points, speedDeck, tend, tiles, times } from '../shared/games.js'
 import { MIX, differ, meant } from '../shared/mixups.js'
 import { mixed } from '../shared/steady.js'
 import { DEPENDENT, INDEPENDENT, KINDS, run } from '../shared/species.js'
@@ -438,4 +438,16 @@ test('lab and microscope questions are complete and stay out of the quiz bank', 
   for (const q of L) { assert.equal(q.options.length, 4, q.id); assert.equal(q.options.filter(o => o.correct).length, 1); at[q.options.findIndex(o => o.correct)]++; for (const o of q.options) assert.ok(o.correct ? o.why : o.tempting && o.wrong, q.id); assert.match(q.ch, /[ML]/) }
   assert.ok(Math.max(...at) - Math.min(...at) <= 1); assert.ok(!Q.some(q => /\D/.test(q.ch)))
   const refs = G.flatMap(g => g.lessons.flatMap(l => l.b)).filter(b => b.ref).map(b => b.ref); assert.equal(new Set(refs).size, refs.length)
+})
+
+test('a plant uses water for misses and hints and gets some back for a run', () => {
+  const need = [...'FROGS'], m = (s, hint) => [...s].map(c => ({ c, hint }))
+  assert.deepEqual((({ water, perfect, won, over }) => ({ water, perfect, won, over }))(tend(need, m('FROGS'))), { water: 6, perfect: true, won: true, over: true })
+  let t = tend(need, m('XFROG')); assert.equal(t.water, 6); assert.ok(t.gift && !t.perfect && !t.over)
+  t = tend(need, [...m('F', true), ...m('ROGS')]); assert.equal(t.water, 5); assert.ok(t.won && !t.perfect)
+  t = tend(need, m('XYZQWV')); assert.equal(t.water, 0); assert.ok(t.over && !t.won); assert.equal(tend(need, []).over, false)
+})
+test('the speed round pays more for a streak', () => {
+  assert.deepEqual([1, 4, 5, 9, 10, 30].map(times), [1, 1, 2, 2, 3, 3]); const log = s => [...s].map(c => ({ ok: c === '1' }))
+  assert.equal(points(log('11111')), 60); assert.equal(points(log('1111011111')), 100); assert.equal(points(log('1111111111')), 170); assert.equal(points([]), 0)
 })
