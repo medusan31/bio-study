@@ -256,3 +256,4 @@ header :is(nav,.me) a:is(:hover,:focus-visible){color:light-dark(#fff,#dcefe0);b
 @media(max-width:430px){header nav a{padding-inline:7px!important;font-size:15.5px}}@media(max-width:385px){header nav a{padding-inline:4px!important;font-size:14px}}@media(max-width:340px){header nav a{padding-inline:3px!important;font-size:13.5px}}
 .me:empty{display:none}
 @media(max-width:385px){.theme span{display:none}}@media(max-width:345px){header .w{column-gap:8px}header .back{padding-inline:8px 10px;gap:5px}.brand{gap:7px;font-size:19px}}
+@media(hover:hover){.fold.no:hover{background:color-mix(in srgb,var(--bad) 88%,var(--pink))!important}}

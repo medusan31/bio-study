@@ -258,7 +258,7 @@ test('questions asked without their choices accept fair answers', () => {
   const right = {
     'rings-1': ['Phosphorus', 'P', 'p', 'phosphorous', 'Phosphorus (P)', ' phosphorus '], 'rings-2': ['Mg', 'magnesium', 'magnesum'], 'rings-9': ['Ca', 'calcium'], 'limiting-1': ['N', 'nitrogen', 'Nitrogen'],
     'atoms-1': ['35', '35.0', ' 35 '], 'atoms-7': ['+2', '2+', '2', '+ 2'], 'reactions-2': ['4', 'four', '4 atoms'], 'energymath-1': ['250', '250 J', '0.25 kJ', '250 joules', 'about 250'], 'energymath-3': ['420,000', '420000', '420 000 J', '4.2 x 10^5', '0.42 MJ', '420 kJ'],
-    'energymath-4': ['256', '256 kJ', '0.256 MJ'], 'density-1': ['20', '20 deer per square kilometer', '20 deer/km'], 'growth-2': ['500', '498', 'around 500 beetles'], 'growth-7': ['19', 'Day 19', 'day nineteen'], 'landpollution-6': ['40', '40 ppm', '40,000 ppb'], 'energymath-14': ['10', '10 times', 'ten', '10x'],
+    'energymath-4': ['256', '256 kJ', '0.256 MJ'], 'density-1': ['20', '20 deer per square kilometer', '20 deer/km'], 'growth-2': ['500', '498', 'around 500 beetles'], 'growth-7': ['19', 'Day 19', 'day nineteen'], 'landpollution-6': ['40', '40 ppm', '40,000 ppb'], 'energymath-14': ['2,220', '2220 kg', 'about 2,220 kilograms'], 'energymath-16': ['600', '600 kJ', '0.6 MJ'],
     'levels-1': ['community', 'a community', 'communitty'], 'factors-3': ['the hydrosphere', 'hydrosphere'], 'limits-1': ['density independent', 'density-independent factor'], 'atmosphere-2': ['CH4', 'methane'], 'levels-4': ['modeling', 'a model'],
   }
   for (const [id, list] of Object.entries(right)) for (const a of list) assert.equal(grade(short[id], a, terms).ok, true, `${id}: ${a}`)
@@ -420,4 +420,15 @@ test('a mixed-up word is recognized and explained', () => {
   assert.equal(meant('atomic mass', W).term, 'Atomic mass'); assert.equal(meant('Atomic Mas', W).term, 'Atomic mass'); assert.equal(meant('emmigration', W).term, 'Emigration'); assert.equal(meant('banana', W), undefined); assert.equal(meant('', W), undefined)
   assert.match(differ(by.Consumer, by.Autotroph), /Heterotrophs/); assert.equal(differ(by.Consumer, by.Heterotroph), undefined)
   for (const w of W) assert.equal(meant(w.term.replace(/\s*\(.*\)/, ''), W).def, w.def, w.term)
+})
+
+test('the energy math answers are worked out correctly', () => {
+  const up = (n, pct, steps) => Math.round(n * (pct / 100) ** steps * 1e6) / 1e6, down = (n, pct, steps) => Math.round(n / (pct / 100) ** steps * 1e6) / 1e6, corn = 90000
+  const want = {
+    1: up(250000, 10, 3), 2: down(3, 10, 3) / 1000, 3: up(4.2e6, 10, 1), 6: up(72000, 10, 1), 8: down(900, 10, 2), 9: up(600, 10, 1), 11: 45000 - up(45000, 10, 1),
+    4: up(40000, 8, 2), 13: up(50000, 20, 3), 15: up(5000, 12, 1), 16: down(30, 5, 1),
+    5: up(corn, 10, 1) - up(corn, 10, 2), 7: up(860000, 10, 3), 10: down(4, 10, 3), 14: up(20000, 10, 1) + up(20000, 10, 2) + up(20000, 10, 3),
+  }
+  for (const [n, x] of Object.entries(want)) { const q = Q.find(q => q.id === 'energymath-' + n), num = o => parseFloat(o.text.replace(/,/g, '')); assert.equal(num(q.options.find(o => o.correct)), x, q.id); assert.equal(new Set(q.options.map(num)).size, 4, q.id) }
+  assert.equal(up(2e6, 10, 3), 2000); assert.equal(Q.filter(q => q.skill === 'energymath').length, 16)
 })

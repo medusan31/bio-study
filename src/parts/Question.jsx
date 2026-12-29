@@ -90,7 +90,7 @@ function Typed({ q, a }) {
   const { ok, typo, choice } = a ? gradeShort(q, a, terms) : {}, right = q.options.find(o => o.correct), wrong = !ok && q.options[choice]
   return <>{!ok && <div className="ch no"><b>{a || 'No answer'}</b><span className="tag">Your answer</span>{wrong && <Wrong o={wrong} />}</div>}
     <div className="ch ok"><b>{right.text}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{a}.” Check the spelling before a test.</p>}<p><b>Why it's correct:</b> {right.why}</p></div>
-    <p className="hint">Other answers people often give:</p>
+    <p className="hint">Incorrect answers people might give:</p>
     <Folds key={q.id} all="See why the others are wrong" rows={q.options.filter(o => !o.correct && o !== wrong).map(o => ({ title: o.text, body: <Wrong o={o} /> }))} /></>
 }
 
@@ -108,7 +108,7 @@ export function Explained({ item, ok, as }) {
   return <><Prompt q={q} as={as} />
     {!ok && <div className="ch no"><b>{item.a || 'No answer'}</b><span className="tag">Your answer</span>{own ? <p>{own.why}</p> : said && w && said !== w && <Mixed said={said} w={w} />}</div>}
     <div className="ch ok"><b>{q.answers[0]}</b><span className="tag">{ok ? 'Your answer, correct' : 'Correct answer'}</span>{typo && <p>You typed “{item.a}.” Check the spelling before a test.</p>}<p><b>Example:</b> {q.why}</p>{pair && <p><b>Also right:</b> {pair}. Either word counts.</p>}</div>
-    <Folds key={q.id} rows={q.confused.filter(c => c !== own).map(c => ({ title: `Often confused with: ${c.term}`, body: <p>{c.why}</p> }))} /></>
+    <Folds key={q.id} rows={q.confused.filter(c => c !== own).map(c => ({ title: `Easy to confuse with: ${c.term}`, body: <p>{c.why}</p> }))} /></>
 }
 
 /** Practice on the same skill, one question at a time, inside a review. */
