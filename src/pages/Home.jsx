@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { SIGN_IN, activities, chapters, guides, mainWords, vocabKey } from '../data.js'
+import { SIGN_IN, activities, chapters, guides, mainWords, vocabKey, guideHash } from '../data.js'
 import { standing, withRedos } from '../../shared/quiz.js'
 import { hasWork, useStore } from '../store.jsx'
 import { LIST } from './Games.jsx'
@@ -12,27 +12,19 @@ import Tour from '../parts/Tour.jsx'
 const Meter = ({ k, n, label }) => <span className="meter"><span className="track"><i style={{ width: `${100 * k / n}%` }} /></span>{label}</span>
 const count = (state, id) => { const a = activities[id], w = mainWords(id); return { done: a.filter(x => state.guide[x.ref]?.d).length, all: a.length, known: w.filter(v => state.vocab[vocabKey(v)] === 1).length, words: w.length } }
 
-/** Asks students to pass the site on and says where to report bugs. */
-function Share() {
-  const [said, setSaid] = useState(''), link = location.origin + location.pathname
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setSaid('Link copied') } catch { setSaid(link) } }
-  return <section className="share" aria-label="Share this site"><p><b>Share this with your friends!</b> Found a bug or a mistake? Post it in the Canvas discussion.</p><div><button className="btn alt" onClick={copy}>Copy link</button><span role="status">{said}</span></div></section>
-}
-
 export default function Home() {
   const { state } = useStore(), weak = useWeak().filter(s => s.weak), [tour, setTour] = useState(false), opener = useRef(), just = useJustCleared(weak)
-  return <main><section className="hero"><Cells /><div className="w"><h1>Study and practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, study guides, simulators and games for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#guides">Open the study guides</a></div><button ref={opener} className="tour-open" aria-expanded={tour} onClick={() => setTour(!tour)}>New here? Take a quick tour</button></div></section>
+  return <main><section className="hero"><Cells /><div className="w"><h1>Study and practice for BLMS biology finals</h1><p>Quizzes that explain every answer, plus vocab practice, crosswords, microscope practice, study guides, simulators and games for Chapters 1 to 7.</p><div className="btns"><a className="btn pink" href="#quiz">Start a quiz</a><a className="btn ghost" href="#vocab-quiz">Vocab quiz</a><a className="btn ghost" href="#crosswords">Crosswords</a><a className="btn ghost" href="#scope-practice">Microscope practice</a><a className="btn ghost" href="#guides">Open the study guides</a></div><button ref={opener} className="tour-open" aria-expanded={tour} onClick={() => setTour(!tour)}>New here? Take a quick tour</button></div></section>
     <div className="w">{tour && <Tour close={() => { setTour(false); opener.current.focus() }} />}{(weak.length > 0 || just.any) && <section className="weak"><div><h2>Your weak spots</h2><p>Get two in a row right to clear one.</p></div><ul className="plain">{just.rows}{weak.slice(0, 4).map(s => <li key={s.id}>{s.name}</li>)}{weak.length > 4 && <li>and {weak.length - 4} more</li>}</ul>{weak.length > 0 && <a className="btn" href="#quiz-weak">Practice these</a>}</section>}
-      <Share />
       <ChapterList state={state} title="Chapters" note="The study guides are interactive versions of the ones on Canvas, except for Chapters 1 and 2." />
       <section><h2 className="band">Games</h2><div className="rows games">{LIST.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section>
       <section><h2 className="band">Simulators</h2><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h3>{t}</h3><p>{d}</p></a>)}</div></section></div></main>
 }
 
 function ChapterList({ state, title, note }) {
-  return <section>{title && <h2 className="band">{title}</h2>}{note && <p className="lead">{note}</p>}<div className="chapters">{guides.map(g => { const c = count(state, g.id), M = g.id === 'M', h = M ? 'microscope' : 'chapter-' + g.id
-    return <article key={g.id}><span className="chno" aria-hidden="true">{M ? <svg viewBox="0 0 32 40"><path d="M12 4l9 15M8 27h15M4 37h24M23 13c8 6 8 18-2 24" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /></svg> : g.id}</span><div><h3><a href={'#' + h}>{g.title}</a></h3><p>{g.lessons.map(l => l.title).join(' · ')}</p><div className="meters"><Meter k={c.done} n={c.all} label={`${c.done} of ${c.all} activities`} /><Meter k={c.known} n={c.words} label={`${c.known} of ${c.words} words`} /></div></div>
-      <div className="links"><a href={'#' + h}>Study guide</a><a href={`#${h}-words`}>Vocab</a>{M ? <a href="#sim-microscope">Simulator</a> : <a href={`#quiz-${g.id}`}>Quiz</a>}</div></article> })}</div></section>
+  return <section>{title && <h2 className="band">{title}</h2>}{note && <p className="lead">{note}</p>}<div className="chapters">{guides.map(g => { const c = count(state, g.id), M = g.id === 'M', L = g.id === 'L', h = guideHash(g.id)
+    return <article key={g.id}><span className="chno" aria-hidden="true">{M ? <svg viewBox="0 0 32 40"><path d="M12 4l9 15M8 27h15M4 37h24M23 13c8 6 8 18-2 24" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /></svg> : L ? <svg viewBox="0 0 32 40"><path d="M12 5v11L4 32q-1 4 3 4h18q4 0 3-4l-8-16V5M9 5h14M9 25h14" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg> : g.id}</span><div><h3><a href={'#' + h}>{g.title}</a></h3><p>{g.lessons.map(l => l.title).join(' · ')}</p><div className="meters"><Meter k={c.done} n={c.all} label={`${c.done} of ${c.all} activities`} /><Meter k={c.known} n={c.words} label={`${c.known} of ${c.words} words`} /></div></div>
+      <div className="links"><a href={'#' + h}>Study guide</a><a href={`#${h}-words`}>Vocab</a>{M ? <a href="#scope-practice">Practice</a> : L ? <a href="#lab-practice">Practice</a> : <a href={`#quiz-${g.id}`}>Quiz</a>}</div></article> })}</div></section>
 }
 
 export function Guides() {

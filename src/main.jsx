@@ -16,20 +16,21 @@ import { CalculatorProvider } from './parts/Calculator.jsx'
 import Theme from './parts/Theme.jsx'
 import { ClearedNote } from './parts/Cleared.jsx'
 import { Climb, Games, Match, Plant, Speed } from './pages/Games.jsx'
+import Microscope from './pages/Microscope.jsx'
 import Species from './pages/Species.jsx'
-import Sims, { Macromolecules, Microscope, PeriodicTable, Population, Pyramid } from './pages/Sims.jsx'
+import Sims, { Macromolecules, PeriodicTable, Population, Pyramid } from './pages/Sims.jsx'
 
 const PARTS = ['words', 'cards', 'match']
 
 // Pages that can have math on them. The calculator closes on any other page.
-const MATH = /^(quiz|game-climb|review-|sim-pyramid|sim-population|sim-species|(chapter-\d|microscope)(?!.*-(words|cards|match)$))/
+const MATH = /^(quiz|game-climb|review-|sim-pyramid|sim-population|sim-species|(chapter-\d|microscope|lab)(?!.*-(words|cards|match)$))/
 
 /** Turns the part of the address after # into [page, title, menu item]. */
 function route(h) {
   let m
-  if ((m = /^(?:chapter-([1-7])|(microscope))(?:-([a-z\d-]+))?$/.exec(h))) {
-    const id = m[1] || 'M', part = PARTS.includes(m[3]) ? m[3] : '', lesson = m[3] && !part ? (m[1] ? `${id}-${m[3]}` : m[3]) : ''
-    return [<Guide key={id} id={id} part={part} lesson={lesson} />, m[1] ? 'Chapter ' + id : 'Microscope', 'guides']
+  if ((m = /^(?:chapter-([1-7])|(microscope|lab))(?:-([a-z\d-]+))?$/.exec(h))) {
+    const id = m[1] || (m[2] === 'lab' ? 'L' : 'M'), part = PARTS.includes(m[3]) ? m[3] : '', lesson = m[3] && !part ? (m[1] ? `${id}-${m[3]}` : m[3]) : ''
+    return [<Guide key={id} id={id} part={part} lesson={lesson} />, m[1] ? 'Chapter ' + id : id === 'L' ? 'Lab equipment and safety' : 'Microscope', 'guides']
   }
   if ((m = /^quiz(?:-([1-7]|weak|new))?$/.exec(h))) return [<Quiz key={h} chapter={/\d/.test(m[1]) ? m[1] : ''} weakOnly={m[1] === 'weak'} fresh={m[1] === 'new'} />, 'Quiz', 'quiz']
   if ((m = /^review-(\d+)$/.exec(h))) return [<Review key={h} t={m[1]} />, 'Quiz review', 'quiz']
@@ -49,7 +50,8 @@ function route(h) {
     case 'sim-population': return [<Population />, 'Population growth', 'sims']
     case 'sim-species': return [<Species />, 'Species interactions', 'sims']
     case 'sim-pyramid': return [<Pyramid />, 'Energy pyramid', 'sims']
-    case 'sim-microscope': return [<Microscope />, 'Virtual microscope', 'sims']
+    case 'sim-microscope': // The old address, kept so saved links still work.
+    case 'scope-practice': return [<Microscope />, 'Microscope practice', 'quiz']
     case 'sim-macromolecules': return [<Macromolecules />, 'Macromolecules', 'sims']
     case 'sim-elements': return [<PeriodicTable />, 'Periodic table', 'sims']
     case 'progress': return [<Progress />, 'Progress', 'progress']
@@ -79,7 +81,7 @@ class Guard extends Component {
 function App() {
   const { state, problem, dismiss, offer, takeWork } = useStore(), [hash, setHash] = useState(() => location.hash.slice(1)), box = useRef(), last = useRef(null)
   useEffect(() => { const f = () => { visit(); setHash(location.hash.slice(1)) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  const [page, title, at] = route(hash), view = hash.replace(/^((?:chapter-\d|microscope))-(?!words|cards|match).*/, '$1')
+  const [page, title, at] = route(hash), view = hash.replace(/^((?:chapter-\d|microscope|lab))-(?!words|cards|match).*/, '$1')
   useEffect(() => { document.title = title === 'Home' ? 'Biology practice' : `${title} | Biology practice` }, [title])
   useEffect(() => { countPage(view, title) }, [view, title])
   const ready = !!state
@@ -98,7 +100,7 @@ function App() {
     {problem && <div className="problem" role="alert"><div className="w"><p>{problem}</p><button className="link" onClick={dismiss}>Close</button></div></div>}
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
     <div id="main" ref={box} tabIndex="-1">{state ? <CalculatorProvider allowed={MATH.test(hash)}><Guard key={view}>{page}</Guard></CalculatorProvider> : <p className="w">Loading…</p>}</div>
-    <footer><div className="w"><p>Biology study and practice for Chapters 1 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p>{at !== 'home' && <p>Found a bug or a mistake? Post it in the Canvas discussion.</p>}</div></footer></>
+    <footer><div className="w"><p>Biology study and practice for Chapters 1 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p><p>Found a bug or a mistake? Post it in the Canvas discussion.</p></div></footer></>
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><StoreProvider><App /></StoreProvider></StrictMode>)

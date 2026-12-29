@@ -70,7 +70,7 @@ import { climbList, isLetter, speedDeck, tiles } from '../shared/games.js'
 import { MIX, differ, meant } from '../shared/mixups.js'
 import { mixed } from '../shared/steady.js'
 import { DEPENDENT, INDEPENDENT, KINDS, run } from '../shared/species.js'
-const W = V.filter(v => v.ch !== 'M'), T = W.map(w => w.term)
+const W = V.filter(v => /\d/.test(v.ch)), T = W.map(w => w.term)
 const guides = JSON.parse(fs.readFileSync(new URL('../src/data/guides.json', import.meta.url), 'utf8'))
 const X = JSON.parse(fs.readFileSync(new URL('../src/data/crosswords.json', import.meta.url), 'utf8'))
 
@@ -276,7 +276,7 @@ test('typing any of the choices is graded like choosing it', () => {
   assert.ok(!Array.from({ length: 200 }, () => makeItem(Q.find(q => q.type === 'mc' && !q.typed))).some(i => i.typed))
 })
 
-const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => v.ch !== 'M' && !(v.term in TWINS)).map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
+const BANK = { questions: Q.filter(q => q.type !== 'vocab'), words: V.filter(v => /\d/.test(v.ch) && !(v.term in TWINS)).map(v => ({ id: 'word:' + keyOf(v), ch: +v.ch, type: 'vocab' })) }
 test('quizzes are pulled from the pool in proportion', () => {
   assert.deepEqual(share(10, [{ weight: 1, max: 2 }, { weight: 1, max: 100 }]), [2, 8]); assert.deepEqual(share(3, [{ weight: 0, max: 9 }, { weight: 0, max: 9 }]), [0, 0])
   const limits = poolLimits(BANK), sum = o => Object.values(o).reduce((a, b) => a + b, 0), off = Object.fromEntries(Object.keys(POOL).map(k => [k, 0]))
@@ -329,7 +329,7 @@ test('choices that are labels stay in order', () => {
 
 test('every vocab question has an example that names the word and says why it fits', () => {
   const stem = s => s.toLowerCase().slice(0, 5)
-  for (const v of V.filter(v => v.ch !== 'M')) {
+  for (const v of V.filter(v => /\d/.test(v.ch))) {
     assert.ok(v.ex && /[.!]$/.test(v.ex), v.term)
     assert.ok(plain(v).split('/').some(t => v.ex.toLowerCase().includes(stem(t.split(' ')[0]))), `${v.term}: ${v.ex}`)
     assert.match(v.ex, /because/, v.term)
@@ -431,4 +431,11 @@ test('the energy math answers are worked out correctly', () => {
   }
   for (const [n, x] of Object.entries(want)) { const q = Q.find(q => q.id === 'energymath-' + n), num = o => parseFloat(o.text.replace(/,/g, '')); assert.equal(num(q.options.find(o => o.correct)), x, q.id); assert.equal(new Set(q.options.map(num)).size, 4, q.id) }
   assert.equal(up(2e6, 10, 3), 2000); assert.equal(Q.filter(q => q.skill === 'energymath').length, 16)
+})
+
+test('lab and microscope questions are complete and stay out of the quiz bank', () => {
+  const L = load('lab'); assert.equal(new Set([...Q, ...L].map(q => q.id)).size, Q.length + L.length); const at = [0, 0, 0, 0]
+  for (const q of L) { assert.equal(q.options.length, 4, q.id); assert.equal(q.options.filter(o => o.correct).length, 1); at[q.options.findIndex(o => o.correct)]++; for (const o of q.options) assert.ok(o.correct ? o.why : o.tempting && o.wrong, q.id); assert.match(q.ch, /[ML]/) }
+  assert.ok(Math.max(...at) - Math.min(...at) <= 1); assert.ok(!Q.some(q => /\D/.test(q.ch)))
+  const refs = G.flatMap(g => g.lessons.flatMap(l => l.b)).filter(b => b.ref).map(b => b.ref); assert.equal(new Set(refs).size, refs.length)
 })

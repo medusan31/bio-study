@@ -66,12 +66,12 @@ export const MacroChart = () => <><div className="scroll"><table className="stac
   <p className="hint">All four are covalent bonds. Their names are good to know, but no question asks you to name one.</p></>
 
 /** Questions from the quiz bank, one at a time. Answers count toward the student's skills. */
-export function QuickQuestions({ ids }) {
+export function QuickQuestions({ ids, count = true, as: As = 'h2' }) {
   const { addAttempt } = useStore(), [at, setAt] = useState(0), [item, setItem] = useState(() => makeItem(question[ids[0]])), [shown, setShown] = useState(false), [right, setRight] = useState(0)
   const q = question[item.id], ok = shown && grade(q, item.a, terms).ok, last = at === ids.length - 1
-  const check = () => { if (item.a === null || shown) return; setShown(true); addAttempt(item); if (grade(q, item.a, terms).ok) setRight(right + 1) }
+  const check = () => { if (item.a === null || shown) return; setShown(true); if (count) addAttempt(item); if (grade(q, item.a, terms).ok) setRight(right + 1) }
   const go = i => { setAt(i); setItem(makeItem(question[ids[i]])); setShown(false); if (!i) setRight(0) }
-  return <section className="act quick"><h2 className="act-title">Quick questions<span className="done">{at + 1} of {ids.length}</span></h2>
+  return <section className="act quick"><As className="act-title">Quick questions<span className="done">{at + 1} of {ids.length}</span></As>
     {shown ? <><p className={'verdict ' + (ok ? 'good' : 'bad')} role="status">{ok ? 'Correct' : 'Not quite'}</p><Explained item={item} ok={ok} as="h3" /></> : <Ask item={item} onChange={(a, part) => setItem({ ...item, a, part })} onEnter={check} as="h3" />}
     {shown && last && <p role="status"><b>You got {right} of {ids.length} right.</b></p>}
     <div className="btns">{!shown ? <button className="btn" disabled={item.a === null} onClick={check}>Check</button> : last ? <button className="btn" onClick={() => go(0)}>Start again</button> : <button className="btn" onClick={() => go(at + 1)}>Next question</button>}</div></section>

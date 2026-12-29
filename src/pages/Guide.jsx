@@ -9,11 +9,13 @@ import { ExtraToggle, useExtra } from '../parts/Extra.jsx'
 import { BiomeButton } from '../parts/Biomes.jsx'
 import Elements from '../parts/Elements.jsx'
 import { Builder, MacroChart } from '../parts/Macro.jsx'
+import { Gallery, FlipQuiz, LabQuestions, ToolQuiz } from '../parts/Lab.jsx'
+import { FlipDemo } from './Microscope.jsx'
 import scope from '../parts/scope.js'
 import { shuffle } from '../../shared/quiz.js'
 import { noTwins } from '../../shared/vocab.js'
 
-const SIM = { 'M/View': ['sim-microscope', 'Practice on the virtual microscope'], '5/5.1': ['sim-population', 'Try the population growth simulator'], '5/5.2': ['sim-species', 'Try the species interactions simulator'], '6/6.1': ['sim-species', 'Try the species interactions simulator'], '4/4.2': ['sim-pyramid', 'Try the energy pyramid simulator'] }
+const SIM = { 'M/Stage': ['scope-practice', 'Try the knobs in Microscope practice'], 'M/View': ['scope-practice', 'Go to Microscope practice'], '5/5.1': ['sim-population', 'Try the population growth simulator'], '5/5.2': ['sim-species', 'Try the species interactions simulator'], '6/6.1': ['sim-species', 'Try the species interactions simulator'], '4/4.2': ['sim-pyramid', 'Try the energy pyramid simulator'] }
 
 function Block({ b }) {
   if (b.ref) return <Activity a={b} />
@@ -28,6 +30,11 @@ function Block({ b }) {
     case 'biomes': return <div className="btns"><BiomeButton /></div>
     case 'elements': return <Elements />
     case 'macro': return <><MacroChart /><h4>Build one yourself</h4><Builder /><p><a className="btn alt" href="#sim-macromolecules">Answer quick questions on this</a></p></>
+    case 'flipdemo': return <FlipDemo />
+    case 'flipquiz': return <FlipQuiz />
+    case 'tools': return <Gallery lesson={b.lesson} />
+    case 'toolquiz': return <ToolQuiz />
+    case 'quick': return <LabQuestions set={b.set} />
     case 'scope': return <figure className="scope" dangerouslySetInnerHTML={{ __html: scope }} />
   }
 }
@@ -62,7 +69,7 @@ function Matching({ words }) {
 }
 
 export default function Guide({ id, part, lesson }) {
-  const g = guides.find(g => g.id === id), { state } = useStore(), [extra, setExtra] = useExtra(), all = vocab.filter(v => v.ch === id), words = pickWords(all, extra), M = id === 'M', base = guideHash(id)
+  const g = guides.find(g => g.id === id), { state } = useStore(), [extra, setExtra] = useExtra(), all = vocab.filter(v => v.ch === id), words = pickWords(all, extra), M = /\D/.test(id), base = guideHash(id)
   const acts = activities[id], done = acts.filter(a => state.guide[a.ref]?.d).length, main = mainWords(id), known = main.filter(w => state.vocab[vocabKey(w)] === 1).length
   const show = l => document.getElementById('lesson-' + l)?.scrollIntoView(), slug = l => l.id.replace('.', '-').toLowerCase()
   useEffect(() => { if (lesson) show(lesson) }, [lesson, id])

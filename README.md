@@ -1,6 +1,6 @@
 # Biology practice
 
-A free biology study website for Chapters 1 to 7, plus a guide to using a microscope. Students take quizzes, work through interactive study guides, learn vocab, solve crosswords and try simulators. It works without an account. Microsoft sign-in is built but turned off. Once it's on, progress follows students to any device and their teacher can see how they're doing.
+A free biology study website for Chapters 1 to 7, plus guides to using a microscope and to lab equipment and safety. Students take quizzes, work through interactive study guides, learn vocab, solve crosswords and try simulators. It works without an account. Microsoft sign-in is built but turned off. Once it's on, progress follows students to any device and their teacher can see how they're doing.
 
 **Open the site:** https://medusan31.github.io/bio-study/
 
@@ -28,12 +28,13 @@ A free biology study website for Chapters 1 to 7, plus a guide to using a micros
 - **Words that mean the same thing**, such as heterotroph and consumer, are shown together, both are accepted, and a quiz never asks about both. The pairs are in `shared/vocab.js`.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
 - **Periodic table:** element types are color coded, and Roman numerals show valence electrons the way the class counts them. The interactive one is in the Chapter 2 guide and with the simulators. A plain one opens from a button on questions about atoms, elements and bonds.
-- **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, two interacting species with limiting factors, ecological pyramids with a unit conversion table, an interactive periodic table, and a microscope with 4×, 10× and 40× objectives.
+- **Simulators:** a macromolecule builder that shows how the pieces bond, population growth, two interacting species with limiting factors, ecological pyramids with a unit conversion table, and an interactive periodic table.
 - **Ordering questions:** students put five species in order by trophic level, using how much of a chemical is in each one. The whole order has to be right to count. The review shows which levels were wrong and explains each one.
 - **Biome graphs:** questions that ask for a biome have a climate graph for each of the 10 land biomes, so students match a question's numbers to a graph and don't have to memorize any. The graphs show a range, because real places vary. They're in `src/data/biomes.json`.
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
+- **Microscope and lab:** Microscope practice, which has 4×, 10× and 40× objectives, focus knobs and a mechanical stage, showing the slide beside its flipped view, plus a guide to lab equipment and safety with picture practice. These stay out of the quizzes and topics.
 - **Games:** a 60-second speed round, a food chain climb with three lives, a letter-guessing game and matching. All of them use the vocab list or the question bank, for the chapters the student picks. Only the climb's answers count toward topics.
 - **Progress:** scores by topic, weak spots and past quizzes. A topic becomes a weak spot after a missed question. It clears after two right answers in a row, or with **Clear all weak spots**, which keeps quizzes and scores. Students can also delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.

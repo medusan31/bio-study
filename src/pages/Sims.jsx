@@ -1,5 +1,5 @@
 import { CalculatorButton } from '../parts/Calculator.jsx'
-import { memo, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Lines } from '../parts/Chart.jsx'
 import { boxClick } from '../parts/Text.jsx'
 import Elements from '../parts/Elements.jsx'
@@ -15,7 +15,6 @@ export const SIMS = [
   ['sim-population', 'Population growth', 'Change the growth rate, the limits and the disasters.'],
   ['sim-species', 'Species interactions', 'Put two species together, then add a disease or a freeze.'],
   ['sim-pyramid', 'Energy pyramid', 'Follow energy up a food chain and practice the math.'],
-  ['sim-microscope', 'Virtual microscope', 'Find, focus and center onion cells from 4× to 40×.'],
   ['sim-elements', 'Periodic table', 'See the rings and valence electrons of any element.'],
 ]
 
@@ -97,53 +96,6 @@ export function Pyramid() {
     <section className="try"><h2>Think about it</h2><Ask q="Why are there rarely more than four or five levels?">So little energy is left at the top that another level couldn't get enough to survive.</Ask><Ask q="Why can one hectare feed more people with grain than with beef?">Eating grain makes people primary consumers. Feeding the grain to cattle first adds a level, and most of its energy is lost there.</Ask></section></main>
 }
 
-// Microscope: positions are in slide units, and the view is 300 units wide on 4x.
-const CELLS = (() => {
-  let r = 7
-  const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, out = []
-  for (let j = -15; j < 15; j++) for (let i = -9; i < 9; i++) {
-    const x = i * 16 + (j % 2) * 8, y = j * 6, a = () => (R() - .5) * 1.4
-    out.push([`M${x + .7 + a()} ${y + .4}L${x + 15 + a()} ${y + .4}L${x + 15.8} ${y + 3}L${x + 15 + a()} ${y + 5.7}L${x + .7 + a()} ${y + 5.7}L${x} ${y + 3}Z`, x + 4 + R() * 8, y + 2 + R() * 2, R() * 180])
-  }
-  return out
-})()
-const Skin = memo(() => <g>{CELLS.map(([d, x, y, t], i) => <g key={i}><path d={d} fill="#cfe8b8" stroke="#4c7f3c" strokeWidth=".45" strokeLinejoin="round" /><ellipse cx={x} cy={y} rx="1.15" ry=".85" fill="#d6337a" transform={`rotate(${t} ${x} ${y})`} /><circle cx={x + .25} cy={y - .1} r=".28" fill="#8d1450" /></g>)}</g>)
-const SCALE = { 4: 1, 10: 2.5, 40: 10 }, BEST = { 4: 62, 10: 63.2, 40: 64 }
-
-// Kept while the tab is open, so a student who leaves to review the guide comes back to the same view.
-let scope = null
-
-export function Microscope() {
-  const init = { obj: 4, focus: 18, x: 62, y: -38, light: 3, note: '', hit: false }
-  const [s, set] = useState(scope || init); scope = s
-  const off = Math.abs(s.focus - BEST[s.obj]), blur = Math.min(14, off * { 4: .5, 10: 1, 40: 2 }[s.obj]), sharp = blur < .7, near = off < 6
-  const reach = Math.hypot(s.x, s.y), centered = reach < 5, k = SCALE[s.obj], power = s.obj * 10
-  const visible = Math.abs(s.x) < 144 + 150 / k && Math.abs(s.y) < 90 + 150 / k
-  const glow = Math.min(1, ({ 4: 1.15, 10: .8, 40: .6 }[s.obj]) * (.35 + s.light * .22)), dark = glow < .65
-  const coarse = d => {
-    if (s.obj === 4) return set({ ...s, focus: Math.max(0, Math.min(100, s.focus + d)), note: '' })
-    if (s.obj === 40 && d > 0) return set({ ...s, focus: 100, hit: true, note: 'The lens hit the slide. On a real microscope, that can scratch the lens or crack the slide. Use only the fine knob on 10× and 40×.' })
-    set({ ...s, focus: Math.max(0, Math.min(100, s.focus + d)), note: 'Careful: on 10× and 40×, use only the fine knob. The coarse knob can push the lens into the slide.' })
-  }
-  const fine = d => set({ ...s, focus: Math.max(0, Math.min(100, s.focus + d)), note: '' })
-  const move = (dx, dy) => { const m = 12 / k; set({ ...s, x: Math.max(-170, Math.min(170, s.x + dx * m)), y: Math.max(-120, Math.min(120, s.y + dy * m)), note: '' }) }
-  const lens = obj => { set({ ...s, obj, note: '', hit: false }) }
-  const tip = s.note || (s.obj === 4 ? (!near ? 'Turn the coarse knob until you can see something.' : !sharp ? 'Almost. Use the fine knob to sharpen the image.' : !centered ? 'Sharp! Now move the image until the circled cell is in the center.' : 'Centered and sharp. Switch to 10×.')
-    : !visible ? 'You lost the specimen because it wasn\'t centered. Go back to 4× and center it.' : !sharp ? 'Use the fine knob to sharpen the image.' : dark ? 'The view is dim. Open the diaphragm to let in more light.' : s.obj === 10 ? (centered ? 'Sharp and centered. Switch to 40×.' : 'Center the circled cell before you go to 40×.') : 'You did it. You can see the cell walls and a pink-stained nucleus.')
-  const done = s.obj === 40 && visible && sharp && !dark
-  const step = s.obj === 4 ? (!near ? 1 : !sharp ? 2 : !centered ? 3 : 4) : !visible ? 3 : s.obj === 10 && !(sharp && !dark && centered) ? 4 : 5
-  return <main className="w"><h1>Virtual microscope</h1>
-    <div className="btns scope-help"><a className="btn" href="#microscope-parts">Review the parts</a><a className="btn" href="#microscope-steps">Review the steps</a></div>
-    <div className="sim scope-sim"><div><div className="step" role="status"><b>{done ? 'Finished!' : `Step ${step} of 5`}</b><p className="finding">{tip}</p></div><svg viewBox="-160 -160 320 320" className="view" role="img" aria-label={`Onion cells at ${power} times. ${tip}`}><defs><clipPath id="field"><circle r="150" /></clipPath></defs><circle r="158" fill="#0b120e" /><g clipPath="url(#field)"><rect x="-150" y="-150" width="300" height="300" fill="#f3f7df" /><g style={{ filter: blur >= .7 ? `blur(${blur}px)` : 'none' }}><g transform={`scale(${k}) translate(${s.x - 8} ${s.y - 3})`}><Skin /><circle cx="8" cy="3" r="12.5" fill="none" stroke="#14252c" strokeWidth="2.5" vectorEffect="non-scaling-stroke" /></g></g><circle r="150" fill="#0b120e" opacity={1 - glow} /></g></svg></div>
-      <div className="controls"><Choice legend="Objective lens" value={s.obj} onChange={lens} options={[[4, '4×'], [10, '10×'], [40, '40×']]} /><p className="total">10× eyepiece × {s.obj}× objective = <b>{power}× total</b></p>
-        <fieldset><legend>Coarse knob</legend><div className="bins big"><button onClick={() => coarse(-6)}>Turn back</button><button onClick={() => coarse(6)}>Turn forward</button></div></fieldset>
-        <fieldset><legend>Fine knob</legend><div className="bins big"><button onClick={() => fine(-.4)}>Turn back</button><button onClick={() => fine(.4)}>Turn forward</button></div></fieldset>
-        <fieldset><legend>Move the image</legend><div className="pad"><button aria-label="Up" onClick={() => move(0, -1)}>↑</button><button aria-label="Left" onClick={() => move(-1, 0)}>←</button><button aria-label="Right" onClick={() => move(1, 0)}>→</button><button aria-label="Down" onClick={() => move(0, 1)}>↓</button></div></fieldset>
-        <Slider label="Diaphragm opening" min="1" max="5" step="1" value={s.light} show={`${s.light} of 5`} onChange={light => set({ ...s, light, note: '' })} />
-        <button className="btn alt" onClick={() => set(init)}>Start over</button></div></div>
-  </main>
-}
-
 export function PeriodicTable() {
   return <main className="w"><h1>Periodic table</h1><p className="lead">Choose an element. Its row gives its rings, and the Roman numeral above it gives its valence electrons.</p><Elements />
     <p><a className="btn alt" href="#chapter-2-1">Read about it in the study guide</a></p></main>
@@ -157,5 +109,5 @@ export function Macromolecules() {
 }
 
 export default function Sims() {
-  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why.</p><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
+  return <main className="w"><h1>Simulators</h1><p className="lead">Change something, watch what happens, then explain why. Looking for the microscope? Go to <a href="#scope-practice">Microscope practice</a>.</p><div className="rows">{SIMS.map(([h, t, d]) => <a key={h} href={'#' + h}><h2>{t}</h2><p>{d}</p></a>)}</div></main>
 }
