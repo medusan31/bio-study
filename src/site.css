@@ -239,3 +239,4 @@ header :is(nav,.me) a:is(:hover,:focus-visible){color:light-dark(#fff,#dcefe0);b
 .weak{overflow:hidden}@media(prefers-reduced-motion:reduce){.going{animation:fade-off .45s forwards!important}.cleared-note>div{animation:none}}@media print{.cleared-note{display:none}}
 .just{list-style:none}
 .key{color:var(--soft);margin:-6px 0 18px}
+.share{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:14px;padding:16px clamp(16px,3vw,28px);margin-top:32px}.share p{margin:0}.share div{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.share span{font-weight:600;color:var(--act);overflow-wrap:anywhere}

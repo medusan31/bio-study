@@ -92,7 +92,7 @@ function App() {
     {problem && <div className="problem" role="alert"><div className="w"><p>{problem}</p><button className="link" onClick={dismiss}>Close</button></div></div>}
     {offer && <div className="problem offer" role="status"><div className="w"><p>This browser has work from before you signed in. Is it yours?</p><div className="btns"><button className="btn" onClick={() => takeWork(true)}>Yes, add it to my account</button><button className="btn alt" onClick={() => takeWork(false)}>No, delete it</button></div></div></div>}
     <div id="main" ref={box} tabIndex="-1">{state ? <CalculatorProvider allowed={MATH.test(hash)}><Guard key={view}>{page}</Guard></CalculatorProvider> : <p className="w">Loading…</p>}</div>
-    <footer><div className="w"><p>Biology practice for Chapters 1 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p><p>Found a bug or a mistake? Post it in the Canvas discussion.</p></div></footer></>
+    <footer><div className="w"><p>Biology practice for Chapters 1 to 7.</p><p>{state?.user ? 'Your progress is saved to your account.' : 'Your progress is saved in this browser.'} Google Analytics counts visits.</p>{at !== 'home' && <p>Found a bug or a mistake? Post it in the Canvas discussion.</p>}</div></footer></>
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><StoreProvider><App /></StoreProvider></StrictMode>)
