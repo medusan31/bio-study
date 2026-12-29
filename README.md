@@ -16,7 +16,7 @@ A free biology study website for Chapters 1 to 7, plus a guide to using a micros
 
 ## What's on the site
 
-- **Quizzes:** 300 questions covering 41 skills. Every answer choice has its own explanation. After a miss, students can practice a different question on the same skill.
+- **Quizzes:** 300 questions covering 41 topics. Every answer choice has its own explanation. After a miss, students can practice a similar question, starting with ones that test the same idea.
 - **Question pool:** sliders under **Customize pool** set how many questions from each chapter, and how many of 176 vocab words, go into the pool. Each quiz pulls from the pool in proportion, so short quizzes stay balanced. A line marks each default. By default, the pool has 278 questions, with fewer from Chapter 1, a little more from Chapter 2 and about 15% vocab. The pool is remembered in that browser, and the questions in it are chosen again for each quiz.
 - **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
@@ -34,7 +34,7 @@ A free biology study website for Chapters 1 to 7, plus a guide to using a micros
 - **Matching questions:** students match four terms to four choices, and all four have to be right to count.
 - **Answer choices** are scrambled every time a question comes up, except for labels such as "Sample 1" and "Sample 2," which stay in order (`"inOrder": true`). When a student retries a missed question, the right answer always moves to a different letter. The review keeps the order the student saw.
 - **Light and dark mode:** a button at the top of every page. The site follows the device until a student picks a mode, then remembers it in that browser.
-- **Progress:** scores by skill, weak spots and past quizzes. A skill becomes a weak spot after a missed question. It clears after two right answers in a row, or with **Clear all weak spots**, which keeps quizzes and scores. Students can also delete one quiz or clear everything.
+- **Progress:** scores by topic, weak spots and past quizzes. A topic becomes a weak spot after a missed question. It clears after two right answers in a row, or with **Clear all weak spots**, which keeps quizzes and scores. Students can also delete one quiz or clear everything.
 - **Students page, for teachers only:** each student's scores, weak spots, activities and quizzes, plus the class's most common weak spots.
 
 Without sign-in, progress stays in the browser the student uses. The Students page needs sign-in, so it isn't available yet.
@@ -57,7 +57,7 @@ The site is built with React and Vite and hosted on GitHub Pages. There is no se
 
 | Where | What it holds |
 | --- | --- |
-| `src/data/` | Questions, study guides, vocab and skills |
+| `src/data/` | Questions, study guides, vocab and skills. `ideas.json` groups questions that test the same idea, for "Practice a similar question" |
 | `src/pages/` | Home, quiz, vocab quiz, crosswords, study guides, simulators, account and teacher pages |
 | `src/parts/` | Pieces the pages share, such as questions, activities and charts |
 | `src/store.jsx` | Keeps track of progress and decides where to save it |

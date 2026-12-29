@@ -1,6 +1,7 @@
 import { firebaseConfig } from './firebase-config.js'
 import guides from './data/guides.json'
 import questions from './data/questions.json'
+import ideas from './data/ideas.json'
 import skills from './data/skills.json'
 import vocab from './data/vocab.json'
 import crosswords from './data/crosswords.json'
@@ -48,3 +49,4 @@ export const word = Object.fromEntries(words.map(w => [keyOf(w), w]))
 export const wordTerms = words.map(w => w.term)
 export const lessonName = Object.fromEntries(guides.flatMap(g => g.lessons.map(l => [l.id, `${l.id} ${l.title}`])))
 export const SIGN_IN = !!firebaseConfig || import.meta.env.VITE_EMULATOR === '1'
+export { ideas }

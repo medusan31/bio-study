@@ -391,3 +391,13 @@ test('right meanings in the vocab quiz are spread evenly', () => {
   const at = [0, 0, 0, 0]; for (let i = 0; i < 400; i++) for (const q of pickVocab(W, 30, {}, W)) if (q.options) at[q.options.indexOf(q.k)]++
   for (const n of at) assert.ok(Math.abs(n - 1000) < 150, String(at))
 })
+
+test('similar questions share the same idea first, then the topic', () => {
+  const ideas = JSON.parse(fs.readFileSync(new URL('../src/data/ideas.json', import.meta.url), 'utf8')), all = ideas.flat()
+  assert.equal(new Set(all).size, all.length); assert.deepEqual([...all].sort(), Q.map(q => q.id).sort(), 'every question is in one group')
+  for (const g of ideas) {
+    const skills = new Set(g.map(id => Q.find(q => q.id === id).skill)); assert.equal(skills.size, 1, String(g))
+    const q = Q.find(x => x.id === g[0]), seen = [q.id], n = Q.filter(x => x.skill === q.skill).length
+    for (let i = 1; i < n; i++) { const s = similar(Q, q, seen, ideas); assert.equal(s.skill, q.skill); assert.equal(g.includes(s.id), i < g.length, q.id); assert.ok(!seen.includes(s.id)); seen.push(s.id) }
+  }
+})

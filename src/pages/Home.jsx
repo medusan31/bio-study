@@ -32,8 +32,8 @@ export function Guides() {
 
 const when = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
-export function Skills({ stats, none }) {
-  return <><h2 className="band">Skills</h2>{stats.some(x => x.tries) ? chapters.map(c => { const s = stats.filter(x => String(x.ch) === c.id && x.tries); return s.length > 0 && <section key={c.id}><h3 className="sub">Chapter {c.id}: {c.title}</h3><div className="bars">{s.map(x => <div key={x.id}><span>{x.name}{x.weak && <em>Weak spot</em>}</span><div className="track"><i style={{ width: `${100 * x.right / x.tries}%` }} /></div><b>{x.right}/{x.tries}</b></div>)}</div></section> }) : <p>{none}</p>}</>
+export function Skills({ stats, none, who = 'you' }) {
+  return <><h2 className="band">Topics</h2>{stats.some(x => x.tries) && <p className="key">2/3 means {who} got 2 right out of 3 questions answered on that topic. {who === 'you' ? 'Clearing weak spots doesn\'t change these numbers.' : ''}</p>}{stats.some(x => x.tries) ? chapters.map(c => { const s = stats.filter(x => String(x.ch) === c.id && x.tries); return s.length > 0 && <section key={c.id}><h3 className="sub">Chapter {c.id}: {c.title}</h3><div className="bars">{s.map(x => <div key={x.id}><span>{x.name}{x.weak && <em>Weak spot</em>}</span><div className="track"><i style={{ width: `${100 * x.right / x.tries}%` }} /></div><b>{x.right}/{x.tries}</b></div>)}</div></section> }) : <p>{none}</p>}</>
 }
 
 export function Past({ quizzes, link = true, remove, none }) {
@@ -41,18 +41,18 @@ export function Past({ quizzes, link = true, remove, none }) {
   const go = async t => { setError(''); try { await remove(t); setSure(null) } catch (e) { setError(e.message) } }
   return <><h2 className="band">Past quizzes</h2>{quizzes.length ? <ul className="past">{withRedos(quizzes).map(z => { const { before, now: k } = standing(z), n = z.items.length, redone = z.redos.length > 0, row = <><b>{Math.round(100 * k / n)}%</b><span>{redone ? `First try: ${before} of ${n}. Now: ${k} of ${n}.` : `${k} of ${n} correct`}</span><span>{when(z.t)}</span></>
     return <li key={z.t}>{link ? <a href={'#review-' + z.t}>{row}</a> : <div>{row}</div>}{remove && sure !== z.t && <button className="btn alt" aria-label={`Delete quiz from ${when(z.t)}, ${k} of ${z.items.length} correct`} onClick={() => { setError(''); setSure(z.t) }}>Delete</button>}
-      {sure === z.t && <section role="group" aria-label="Delete this quiz"><p>Delete this quiz{redone && ' and its redos'}? Its answers will no longer count in your skills.</p><span className="btns"><button autoFocus className="btn danger" onClick={() => go(z.t)}>Delete quiz</button><button className="btn alt" onClick={() => setSure(null)}>Keep it</button></span>{error && <p className="error" role="alert">{error}</p>}</section>}</li> })}</ul> : <p>{none}</p>}</>
+      {sure === z.t && <section role="group" aria-label="Delete this quiz"><p>Delete this quiz{redone && ' and its redos'}? Its answers will no longer count in your topics.</p><span className="btns"><button autoFocus className="btn danger" onClick={() => go(z.t)}>Delete quiz</button><button className="btn alt" onClick={() => setSure(null)}>Keep it</button></span>{error && <p className="error" role="alert">{error}</p>}</section>}</li> })}</ul> : <p>{none}</p>}</>
 }
 
 function Clear() {
   const { clearProgress } = useStore(), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const go = async () => { setBusy(true); setError(''); try { await clearProgress(); window.scrollTo(0, 0) } catch (e) { setError(e.message); setBusy(false) } }
-  return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, skill scores, study guide answers, vocab progress and crosswords.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
+  return <section className="les"><h2>Clear all progress</h2>{sure ? <><p>This permanently deletes your quiz results, topic scores, study guide answers, vocab progress and crosswords.</p><div className="btns"><button autoFocus className="btn danger" disabled={busy} onClick={go}>Clear everything</button><button className="btn alt" onClick={() => setSure(false)}>Keep it</button></div></> : <><p>Start over with nothing saved.</p><button className="btn alt" onClick={() => setSure(true)}>Clear all progress</button></>}{error && <p className="error" role="alert">{error}</p>}</section>
 }
 
 function WeakSpots({ weak }) {
   const { clearWeak } = useStore(), [sure, setSure] = useState(false), one = weak.length === 1
-  return <section className="notice spots" aria-label="Weak spots">{sure ? <><p>Clear {one ? 'your weak spot' : `all ${weak.length} weak spots`}? Your quizzes and scores stay. A skill becomes a weak spot again if you miss a new question on it.</p><div className="btns"><button autoFocus className="btn danger" onClick={clearWeak}>Clear {one ? 'it' : 'them'}</button><button className="btn alt" onClick={() => setSure(false)}>Keep {one ? 'it' : 'them'}</button></div></>
+  return <section className="notice spots" aria-label="Weak spots">{sure ? <><p>Clear {one ? 'your weak spot' : `all ${weak.length} weak spots`}? Your quizzes and scores stay. A topic becomes a weak spot again if you miss a new question on it.</p><div className="btns"><button autoFocus className="btn danger" onClick={clearWeak}>Clear {one ? 'it' : 'them'}</button><button className="btn alt" onClick={() => setSure(false)}>Keep {one ? 'it' : 'them'}</button></div></>
     : <><p>You have <b>{weak.length} weak spot{one ? '' : 's'}</b>. Get two in a row right to clear one.</p><div className="btns"><a className="btn" href="#quiz-weak">Practice {one ? 'it' : 'them'}</a><button className="btn alt" onClick={() => setSure(true)}>Clear all weak spots</button></div></>}</section>
 }
 
@@ -61,5 +61,5 @@ export function Progress() {
   return <main className="w"><h1>Your progress</h1>{!state.user && <p className="notice">This is saved only in this browser. {SIGN_IN && <><a href="#account">Sign in</a> to use it on any device.</>}</p>}
     {just.any && <ul className="plain just-list">{just.rows}</ul>}
     {weak.length > 0 && <WeakSpots weak={weak} />}
-    <Skills stats={stats} none={<>Take a quiz to see how you're doing on each skill. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} remove={removeQuiz} none="Your last 60 quizzes will be listed here." />{hasWork(state) && <Clear />}</main>
+    <Skills stats={stats} none={<>Take a quiz to see how you're doing on each topic. <a href="#quiz">Start one</a></>} /><Past quizzes={state.quizzes} remove={removeQuiz} none="Your last 60 quizzes will be listed here." />{hasWork(state) && <Clear />}</main>
 }

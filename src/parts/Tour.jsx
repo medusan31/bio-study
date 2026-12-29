@@ -18,7 +18,7 @@ const PARTS = [
   ['Crosswords', 'Click a square and type. Finals study makes a new puzzle every time. If you get stuck, the Help menu can check or reveal letters.', Squares, 'crosswords', 'See the crosswords'],
   ['Study guides', 'Read a lesson, then do the activities in it: drag steps into order, sort, match and fill in blanks. The site keeps track of which ones you finish.', null, 'guides', 'Open the study guides'],
   ['Simulators', 'Move a slider and watch what changes. You can grow a population, build molecules, focus a microscope and more.', null, 'sims', 'Try a simulator'],
-  ['Progress', 'See your past quizzes and how you do on each skill. Skills you miss become weak spots, and you can practice just those. It\'s all saved in this browser.', null, 'progress', 'See your progress'],
+  ['Progress', 'See your past quizzes and how you do on each topic. Topics you miss become weak spots, and you can practice just those. It\'s all saved in this browser.', null, 'progress', 'See your progress'],
 ]
 
 /** A short tour on the home page. It opens only when asked, and any part can be skipped. */

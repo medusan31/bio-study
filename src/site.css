@@ -238,3 +238,4 @@ header :is(nav,.me) a:is(:hover,:focus-visible){color:light-dark(#fff,#dcefe0);b
 .going{animation:slide-off .45s ease-in forwards!important}@keyframes slide-off{to{transform:translateX(110vw);opacity:.4}}@keyframes drop-in{from{transform:translateY(-20px);opacity:0}}@keyframes fade-off{to{opacity:0}}
 .weak{overflow:hidden}@media(prefers-reduced-motion:reduce){.going{animation:fade-off .45s forwards!important}.cleared-note>div{animation:none}}@media print{.cleared-note{display:none}}
 .just{list-style:none}
+.key{color:var(--soft);margin:-6px 0 18px}

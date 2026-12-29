@@ -84,11 +84,14 @@ export function pickFromPool({ quiz, from }, { questions }, attempts = [], rando
   return shuffle([...Object.entries(chapters).flatMap(([c, n]) => get(inChapter(questions, c), n)), ...CHAPTERS.flatMap((c, i) => get(inChapter(from, c), spread[i]))], random)
 }
 
-/** A different question on the same skill, avoiding ones in `avoid` for as long as there are others left. */
-export function similar(questions, q, avoid = [], random = Math.random) {
-  const same = shuffle(questions.filter(x => x.skill === q.skill && x.id !== q.id), random)
+/**
+ * A different question on the same skill. Ones about the same idea come first (`ideas` lists the ids that go together),
+ * then the rest of the skill. Ones in `avoid` come back only when nothing else is left, oldest first.
+ */
+export function similar(questions, q, avoid = [], ideas = [], random = Math.random) {
+  const idea = ideas.find(g => g.includes(q.id)) || [], same = shuffle(questions.filter(x => x.skill === q.skill && x.id !== q.id), random)
   if (!same.length) return null
-  const rank = x => avoid.lastIndexOf(x.id)
+  const rank = x => { const i = avoid.lastIndexOf(x.id); return i >= 0 ? i + 1 : idea.includes(x.id) ? -1 : 0 }
   return same.sort((a, b) => rank(a) - rank(b))[0]
 }
 
