@@ -258,7 +258,7 @@ test('questions asked without their choices accept fair answers', () => {
   const right = {
     'rings-1': ['Phosphorus', 'P', 'p', 'phosphorous', 'Phosphorus (P)', ' phosphorus '], 'rings-2': ['Mg', 'magnesium', 'magnesum'], 'rings-9': ['Ca', 'calcium'], 'limiting-1': ['N', 'nitrogen', 'Nitrogen'],
     'atoms-1': ['35', '35.0', ' 35 '], 'atoms-7': ['+2', '2+', '2', '+ 2'], 'reactions-2': ['4', 'four', '4 atoms'], 'energymath-1': ['250', '250 J', '0.25 kJ', '250 joules', 'about 250'], 'energymath-3': ['420,000', '420000', '420 000 J', '4.2 x 10^5', '0.42 MJ', '420 kJ'],
-    'energymath-4': ['8', '8%', '8 percent'], 'density-1': ['20', '20 deer per square kilometer', '20 deer/km'], 'growth-2': ['500', '498', 'around 500 beetles'], 'growth-7': ['19', 'Day 19', 'day nineteen'], 'landpollution-6': ['40', '40 ppm', '40,000 ppb'], 'energymath-14': ['10', '10 times', 'ten', '10x'],
+    'energymath-4': ['256', '256 kJ', '0.256 MJ'], 'density-1': ['20', '20 deer per square kilometer', '20 deer/km'], 'growth-2': ['500', '498', 'around 500 beetles'], 'growth-7': ['19', 'Day 19', 'day nineteen'], 'landpollution-6': ['40', '40 ppm', '40,000 ppb'], 'energymath-14': ['10', '10 times', 'ten', '10x'],
     'levels-1': ['community', 'a community', 'communitty'], 'factors-3': ['the hydrosphere', 'hydrosphere'], 'limits-1': ['density independent', 'density-independent factor'], 'atmosphere-2': ['CH4', 'methane'], 'levels-4': ['modeling', 'a model'],
   }
   for (const [id, list] of Object.entries(right)) for (const a of list) assert.equal(grade(short[id], a, terms).ok, true, `${id}: ${a}`)
