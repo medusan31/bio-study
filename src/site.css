@@ -20,9 +20,11 @@ header nav,.me{display:flex;overflow-x:auto;scrollbar-width:none}header nav{marg
 .problem{background:var(--bad)}.problem .w{display:flex;justify-content:space-between;align-items:center;gap:16px}
 footer{background:var(--leaf);color:#d5ead9}footer .w{display:flex;flex-wrap:wrap;gap:0 32px;justify-content:space-between;padding-block:18px}
 
-.hero{background:var(--leaf);color:#fff;position:relative;overflow:hidden}.cells{position:absolute;inset:0;width:100%;height:100%}
+.hero{background:var(--leaf);color:#fff;position:relative;overflow:hidden}
+/* The drawing stays beside the text and buttons, or below them on a phone, so nothing sits on top of it. */
+.cells{--from:max(50% + 130px,4vw + 650px);position:absolute;top:0;left:var(--from);width:calc(100% - var(--from));height:100%;mask-image:linear-gradient(to right,transparent,#000 110px)}.hero .btns{max-width:620px}
 .hero .w{position:relative;padding-block:clamp(44px,8vw,104px)}.hero h1{font-size:clamp(36px,5.6vw,52px);line-height:1.05;max-width:11em}.hero p{font-size:18.5px;max-width:27em;margin:1em 0 1.3em}
-@media(max-width:760px){.cells{opacity:.3}}
+@media(max-width:860px){.cells{left:0;top:auto;bottom:0;width:100%;height:76px;mask-image:linear-gradient(transparent,#000 60%)}.hero .w{padding-bottom:100px}}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:var(--act);color:var(--on);border:0;border-radius:8px;min-height:46px;padding:9px 20px;font-weight:700;text-decoration:none;text-align:center}
 .btn.alt{background:none;color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act)}.btn:disabled{opacity:.5;filter:none}
 .btn.pink{background:#f9a8c9;color:#3d0a20}.btn.ghost{background:#14532d;color:#fff;box-shadow:inset 0 0 0 1.5px #a6e3a1}.btn.danger{background:var(--pink)}.btn.go{margin-top:22px;min-height:54px;padding-inline:30px;font-size:18px}
@@ -213,7 +215,7 @@ header{--bar:light-dark(#fff,#c3dcc9)}header,header a,header :is(nav,.me) a[aria
 header .back{background:light-dark(#fff,#24462f);color:light-dark(#14532d,#c3dcc9)}header .back:hover{background:light-dark(#a6e3a1,#2f5c3f)}
 .theme{background:light-dark(transparent,#24462f);border-color:light-dark(#a6e3a1,transparent);color:var(--bar)}.theme:hover{background:light-dark(#a6e3a1,#2f5c3f);color:light-dark(#14532d,#dcefe0)}
 header :is(nav,.me) a:is(:hover,:focus-visible){color:light-dark(#fff,#dcefe0);background:light-dark(#23804a,#24462f)}
-.rows a:hover,.card:not(.back):hover{background:light-dark(#1d6f3f,#1f4a30)}.btn.ghost{background:light-dark(#14532d,#24462f);box-shadow:inset 0 0 0 1.5px light-dark(#a6e3a1,transparent)}
+.rows a:hover,.card:not(.back):hover{background:light-dark(#1d6f3f,#1f4a30)}.btn.ghost{background:light-dark(#14532d,#24462f);box-shadow:inset 0 0 0 1.5px light-dark(#a6e3a1,#4f7d5e)}
 
 .btn.pink:hover{background:light-dark(#fff,#ffc9de)}
 /* Species interactions simulator */
