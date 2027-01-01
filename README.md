@@ -21,9 +21,9 @@ A free biology study website for Chapters 1 to 7, plus guides to using a microsc
 - **Typed answers:** 47 multiple choice questions have one short, clear answer. About 30% of the time, they appear without their choices, and students type the answer. Element symbols, units and small typos are accepted.
 - **Review:** each question is a row that opens to show the student's answer, the right answer and the explanations. Redoing missed questions counts toward the quiz they came from, and the first score always stays visible.
 - **Study guides:** one for each chapter and one for the microscope, with 126 activities.
-- **Vocab:** 191 terms, with flashcards and a matching game in each guide. Lists, games and new crosswords start with the main words, which are the class vocab list plus a few from the final study guide. An **Extra vocab (highly recommended)** switch adds the rest. Progress counts only the main words. Chapters 6 and 7 aren't on the class list, so all of their words are main words.
+- **Vocab:** 191 terms, with flashcards and a matching game in each guide. Lists, games and new crosswords start with the main words, which are the class vocab list plus every word from Chapters 6 and 7. An **Extra vocab (highly recommended)** switch adds the rest. Progress counts only the main words. Chapters 6 and 7 aren't on the class list, so all of their words are main words.
 - **Quick tour:** an optional walkthrough on the home page. Students can jump to any part or close it.
-- **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. The finals list has 109 words.
+- **Vocab quiz:** students type the word for most meanings and choose the meaning for the rest. Results show which lessons to work on. It starts with the class list for Chapters 1 to 5 and every word from Chapters 6 and 7, and students can add the extra vocab.
 - **Crosswords:** one for each of Chapters 2 to 7, plus two that are new every time. **Finals study** takes 14 words spread evenly across Chapters 1 to 7. It uses the main words, plus the extra ones if a student turns those on. **Custom crossword** has a slider for each chapter, a choice of size and a word bank. They play like a newspaper app's crossword, with keyboard controls, on-screen keys on phones, a pencil, a **Restart** button and a timer that stops after 3 minutes without activity. Nothing is marked right or wrong unless a student uses Check or turns on **Instant check**. They can also reveal letters, show a word bank or print the puzzle. In a puzzle with words from more than one chapter, each clue ends with its chapter. Typing goes to the highlighted word wherever the student last clicked.
 - **Words that mean the same thing**, such as heterotroph and consumer, are shown together, both are accepted, and a quiz never asks about both. The pairs are in `shared/vocab.js`.
 - **Calculator:** a button on quizzes, study guides and the simulators that use math.
@@ -136,7 +136,7 @@ A question with `"type": "vocab"` is typed in. It has a list of accepted `answer
 
 ### Change the vocab
 
-Vocab is in `src/data/vocab.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Together they make the finals list.
+Vocab is in `src/data/vocab.json`. A word with `"list": true` is on the class vocab list, and `"final": true` marks an extra word from the final study guide. Words from Chapters 1 to 5 without `list` are extra vocab, which students can turn on. Chapters 6 and 7 aren't on the list, so all of their words count.
 
 Crossword clues update by themselves when you change a meaning. If you add, remove or rename a word, run `npm run crosswords` to lay out the puzzles again. No puzzle uses two words that mean the same thing, such as consumer and heterotroph. Laying them out again changes every ready-made puzzle, so letters students already typed won't line up. To replace just a word or two, edit `src/data/crosswords.json`, raise that puzzle's `v` and give the new entries the same number as `since`. Then students keep the rest of their letters.
 

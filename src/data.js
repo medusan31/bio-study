@@ -6,7 +6,7 @@ import ideas from './data/ideas.json'
 import skills from './data/skills.json'
 import vocab from './data/vocab.json'
 import crosswords from './data/crosswords.json'
-import { TWINS, alsoRight, isFinals, keyOf, plain } from '../shared/vocab.js'
+import { TWINS, alsoRight, onList, keyOf, plain } from '../shared/vocab.js'
 import { normalize } from '../shared/grade.js'
 
 export { crosswords, guides, questions, skills, vocab }
@@ -40,9 +40,9 @@ export const vocabKey = keyOf
 // The vocab quiz and crosswords leave out the microscope and lab equipment.
 export const words = vocab.filter(v => /\d/.test(v.ch))
 // The class list stops at Chapter 5, so Chapters 6 and 7 have no extra words. All of theirs count.
-const listed = new Set(vocab.filter(isFinals).map(w => w.ch))
+const listed = new Set(vocab.filter(onList).map(w => w.ch))
 export const hasList = ch => listed.has(ch)
-export const isExtra = w => listed.has(w.ch) && !isFinals(w)
+export const isExtra = w => listed.has(w.ch) && !onList(w)
 /** Leave out the extra words unless the student asked for them. */
 export const pickWords = (list, extra) => extra ? list : list.filter(w => !isExtra(w))
 /** The words that count toward finishing a chapter. Extra words never do. */

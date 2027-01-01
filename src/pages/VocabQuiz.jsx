@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { gradeTyped, normalize } from '../../shared/grade.js'
 import { message, standing } from '../../shared/quiz.js'
 import { differ, meant } from '../../shared/mixups.js'
-import { alsoRight, both, gradeVocab, isFinals, keyOf, noTwins, pickVocab, plain } from '../../shared/vocab.js'
+import { alsoRight, both, gradeVocab, keyOf, noTwins, pickVocab, plain } from '../../shared/vocab.js'
 import { chapters, guideHash, lessonName, pickWords, word, wordTerms, words } from '../data.js'
 import { local, useStore } from '../store.jsx'
 import { ExtraToggle, useExtra } from '../parts/Extra.jsx'
@@ -12,7 +12,7 @@ import { Ring } from './Quiz.jsx'
 const SAVED = 'biology-vocab-quiz'
 const valid = r => Array.isArray(r.items) && r.items.length > 0 && r.items.every(i => word[i.k] && (!i.options || i.options.every(k => word[k]))) && (!r.from || valid(r.from))
 const read = who => { const r = local.get(SAVED, null); return r && r.who === who && valid(r) ? r : null }
-const FINALS = words.filter(isFinals), CHOICES = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
+const CHOICES = chapters.map(c => [c.id, `${c.id}. ${c.title}`])
 
 export default function VocabQuiz() {
   const { state, setVocab } = useStore(), who = state.user?.uid || '', [run, setRun] = useState(() => read(who))
@@ -31,13 +31,13 @@ export default function VocabQuiz() {
 
 function Setup({ start, known }) {
   const missed = words.filter(w => known[keyOf(w)] === 0)
-  const [from, setFrom] = useState('finals'), [chs, setChs] = useState(CHOICES.map(c => c[0])), [want, setWant] = useState('20'), [extra, setExtra] = useExtra(), inChs = words.filter(w => chs.includes(w.ch))
-  const pool = from === 'finals' ? FINALS : from === 'missed' ? missed : pickWords(inChs, extra), max = noTwins(pool).length
+  const [from, setFrom] = useState('class'), [chs, setChs] = useState(CHOICES.map(c => c[0])), [want, setWant] = useState('20'), [extra, setExtra] = useExtra(), inChs = words.filter(w => chs.includes(w.ch))
+  const pool = from === 'missed' ? missed : pickWords(from === 'class' ? words : inChs, extra), max = noTwins(pool).length
   const n = Math.min(max, Math.max(1, Math.round(+want) || 1)), presets = [...new Set([10, 20, 40, max])].filter(x => x <= max && x > 0)
   const by = missed.reduce((a, w) => ({ ...a, [w.lesson]: [...(a[w.lesson] || []), w] }), {})
   return <main className="w narrow"><h1>Vocab quiz</h1><p className="lead">Type the word for most meanings, and choose the meaning for the rest.</p>
-    <fieldset><legend>Words from</legend><div className="bins big">{[['finals', 'Finals list'], ['chapters', 'Chapters I choose'], ['missed', `Words to review (${missed.length})`]].map(([k, t]) => <button key={k} aria-pressed={from === k} className={from === k ? 'on' : ''} disabled={k === 'missed' && !missed.length} onClick={() => setFrom(k)}>{t}</button>)}</div>
-      {from === 'finals' && <p className="hint">The class vocab list, plus a few words from the final study guide. It covers Chapters 1 to 5.</p>}</fieldset>
+    <fieldset><legend>Words from</legend><div className="bins big">{[['class', 'Class list'], ['chapters', 'Chapters I choose'], ['missed', `Words to review (${missed.length})`]].map(([k, t]) => <button key={k} aria-pressed={from === k} className={from === k ? 'on' : ''} disabled={k === 'missed' && !missed.length} onClick={() => setFrom(k)}>{t}</button>)}</div>
+      {from === 'class' && <><p className="hint">The class list covers Chapters 1 to 5. Every word from Chapters 6 and 7 is included too.</p><ExtraToggle words={words} on={extra} onChange={setExtra} /></>}</fieldset>
     {from === 'chapters' && <fieldset><legend>Chapters</legend>{CHOICES.map(([id, t]) => <label className="ck" key={id}><input type="checkbox" checked={chs.includes(id)} onChange={e => setChs(e.target.checked ? [...chs, id] : chs.filter(x => x !== id))} /><span>{t}</span></label>)}
       <button className="link" onClick={() => setChs(chs.length === CHOICES.length ? [] : CHOICES.map(c => c[0]))}>{chs.length === CHOICES.length ? 'Clear all' : 'Choose all'}</button><ExtraToggle words={inChs} on={extra} onChange={setExtra} /></fieldset>}
     {from === 'missed' && <ul className="plain">{Object.entries(by).map(([l, ws]) => <li key={l}><b>{lessonName[l]}:</b> {ws.map(plain).join(', ')}</li>)}</ul>}

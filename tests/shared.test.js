@@ -2,7 +2,7 @@ import { elements, findable } from '../shared/elements.js'
 import * as cw from '../shared/crossword.js'
 import { canCross, make } from '../shared/layout.js'
 import { calculate } from '../shared/calc.js'
-import { TWINS, alsoRight, both, gradeVocab, isFinals, keyOf, letters, noTwins, pickVocab, plain } from '../shared/vocab.js'
+import { TWINS, alsoRight, both, gradeVocab, onList, keyOf, letters, noTwins, pickVocab, plain } from '../shared/vocab.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -146,7 +146,7 @@ test('a crossword started before some of its words were replaced keeps the lette
 })
 
 test('made crosswords connect, keep a mix of chapters and never use two words for one clue', () => {
-  const usable = W.filter(canCross), listed = new Set(W.filter(isFinals).map(w => w.ch)), finals = usable.filter(w => isFinals(w) || !listed.has(w.ch)), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
+  const usable = W.filter(canCross), listed = new Set(W.filter(onList).map(w => w.ch)), finals = usable.filter(w => onList(w) || !listed.has(w.ch)), byKey = Object.fromEntries(W.map(w => [keyOf(w), w])), counts = p => p.entries.reduce((c, e) => ({ ...c, [byKey[e.k].ch]: (c[byKey[e.k].ch] || 0) + 1 }), {})
   const even = Object.fromEntries(['1', '2', '3', '4', '5', '6', '7'].map(ch => [ch, 8])); let last = []
   for (let i = 0; i < 12; i++) {
     const p = make(finals, even, 14, { old: last }); sound(p, 13); last = p.entries.map(e => e.k)
@@ -450,4 +450,9 @@ test('a plant uses water for misses and hints and gets some back for a run', () 
 test('the speed round pays more for a streak', () => {
   assert.deepEqual([1, 4, 5, 9, 10, 30].map(times), [1, 1, 2, 2, 3, 3]); const log = s => [...s].map(c => ({ ok: c === '1' }))
   assert.equal(points(log('11111')), 60); assert.equal(points(log('1111011111')), 100); assert.equal(points(log('1111111111')), 170); assert.equal(points([]), 0)
+})
+
+test('the class list is the default and the main words cover every chapter', () => {
+  const main = W.filter(w => /\d/.test(w.ch) && (onList(w) || '67'.includes(w.ch)))
+  assert.deepEqual([...new Set(main.map(w => w.ch))].sort(), [...'1234567']); assert.ok(W.filter(w => w.final).every(w => !onList(w)), 'study guide words are extra')
 })

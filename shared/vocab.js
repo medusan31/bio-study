@@ -6,7 +6,8 @@ export const keyOf = w => `${w.lesson === '1.1' ? 'S' : w.ch}/${w.term}`
 /** The word as a student would write it: "Nucleus (of an atom)" is just "Nucleus". */
 export const plain = w => w.term.replace(/\s*\(.*\)/, '')
 export const letters = w => normalize(plain(w)).toUpperCase()
-export const isFinals = w => !!(w.list || w.final)
+/** Whether a word is on the class vocab list, which covers Chapters 1 to 5. */
+export const onList = w => !!w.list
 
 // Other answers that are also right. The first two pairs mean nearly the same thing.
 const ALSO = {

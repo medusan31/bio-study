@@ -2,7 +2,7 @@
 //   npm run crosswords
 import fs from 'node:fs'
 import { number, search } from '../shared/layout.js'
-import { isFinals } from '../shared/vocab.js'
+import { onList } from '../shared/vocab.js'
 
 const read = f => JSON.parse(fs.readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'))
 const words = read('vocab.json').filter(w => w.ch !== 'M' && !w.term.includes('/'))
@@ -19,7 +19,7 @@ function puzzle(id, title, pool, bonus) {
 }
 
 const chapters = guides.filter(g => g.id !== 'M' && g.id !== '1').map(g => {
-  const own = words.filter(w => w.ch === g.id), finals = own.filter(isFinals)
-  return puzzle(g.id, g.title, finals.length > WANT ? finals : own, w => isFinals(w) ? 50 : 0)
+  const own = words.filter(w => w.ch === g.id), finals = own.filter(onList)
+  return puzzle(g.id, g.title, finals.length > WANT ? finals : own, w => onList(w) ? 50 : 0)
 })
 fs.writeFileSync(new URL('../src/data/crosswords.json', import.meta.url), '[\n' + chapters.map(p => JSON.stringify(p)).join(',\n') + '\n]\n')

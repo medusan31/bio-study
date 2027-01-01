@@ -9,6 +9,6 @@ export const useExtra = () => { const [on, set] = useState(readExtra); return [o
 
 /** `words` is everything that could be shown, to count how many are extra. */
 export function ExtraToggle({ words, on, onChange, note }) {
-  const n = words.filter(isExtra).length
-  return n > 0 && <label className="ck extra"><input type="checkbox" checked={on} onChange={e => onChange(e.target.checked)} /><span>Extra vocab (highly recommended)<small>Adds {n} word{n === 1 ? '' : 's'} that {n === 1 ? 'isn\'t' : 'aren\'t'} on the class vocab list. {note || 'Your progress counts only the main words.'}</small></span></label>
+  const more = words.filter(isExtra), n = more.length, f = more.filter(w => w.final).length
+  return n > 0 && <label className="ck extra"><input type="checkbox" checked={on} onChange={e => onChange(e.target.checked)} /><span>Extra vocab (highly recommended)<small>Adds {n} word{n === 1 ? '' : 's'} that {n === 1 ? 'isn\'t' : 'aren\'t'} on the class vocab list{f > 0 && `, including ${f} from the final study guide`}. {note || 'Your progress counts only the main words.'}</small></span></label>
 }
